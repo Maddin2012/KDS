@@ -4536,7 +4536,7 @@ document.addEventListener('click', (e) => {
     if (nav.dataset.cat) switchCategory(nav.dataset.cat);
     else if (nav.dataset.view === 'archive') { flushTemplateSave(); S.view = 'archive'; render(); window.scrollTo(0, 0); }
     else if (nav.dataset.view === 'live') { flushTemplateSave(); S.view = 'live'; render(); window.scrollTo(0, 0); }
-    else if (nav.dataset.view === 'todo') { flushTemplateSave(); flushOrderSave(); S.view = 'todo'; render(); window.scrollTo(0, 0); }
+    else if (nav.dataset.view === 'todo') { if (!amAdmin()) return; flushTemplateSave(); flushOrderSave(); S.view = 'todo'; render(); window.scrollTo(0, 0); }
     else if (nav.dataset.view === 'fleet') { flushTemplateSave(); flushOrderSave(); S.view = 'fleet'; render(); window.scrollTo(0, 0); }
     else if (nav.dataset.view === 'orders') { flushTemplateSave(); flushOrderSave(); S.ordersFilter = nav.dataset.ostatus || ''; S.view = 'orders'; render(); window.scrollTo(0, 0); }
     else if (nav.dataset.view === 'stock' || nav.dataset.view === 'reorder') {
