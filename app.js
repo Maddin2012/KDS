@@ -1260,8 +1260,9 @@ function renderOrder() {
     </div>
 
     <div class="box">
-      <div class="sec-title"><div class="title-left"><span>Material aus dem Lager</span></div>
-        <button class="btn-sec no-print" data-act="order-stock-add" type="button">+ Aus Lager entnehmen</button></div>
+      <div class="sec-title"><div class="title-left"><span>Material &amp; Ersatzteile</span></div>
+        <div class="o-mat-btns no-print"><button class="btn-sec" data-act="order-stock-add" type="button">+ Aus Lager entnehmen</button>
+        <button class="btn-sec" data-act="order-free-add" type="button">+ Teil ohne Lager</button></div></div>
       <div id="o-lager"></div>
     </div>
 
@@ -1371,17 +1372,17 @@ document.addEventListener('pointercancel', endOrderDrag);
 /* ---------- Material aus dem Lager im Auftrag ---------- */
 function renderOrderStock() {
   const o = S.orderEdit, box = $('o-lager'); if (!box) return;
-  if (!o.lager.length) { box.innerHTML = '<p class="proto-meta">Noch kein Material aus dem Lager entnommen.</p>'; return; }
+  if (!o.lager.length) { box.innerHTML = '<p class="proto-meta">Noch kein Material eingetragen. Teile, die keinen Lagerplatz haben (z. B. direkt bestellt), über „+ Teil ohne Lager“ eintragen.</p>'; return; }
   const locked = orderLocked(o);
   box.innerHTML = `<table class="service-table ol-table">
-    <thead><tr><th>Pos.</th><th>Art.-Nr.</th><th>Artikel</th><th>Menge</th><th>Entnommen</th><th class="col-act no-print"></th></tr></thead>
+    <thead><tr><th>Pos.</th><th>Art.-/Teile-Nr.</th><th>Artikel</th><th>Menge</th><th>Eingetragen</th><th class="col-act no-print"></th></tr></thead>
     <tbody>${o.lager.map(m => { const pi = m.rid ? o.rows.findIndex(r => r.id === m.rid) : -1; return `<tr>
       <td data-l="Pos." class="mono">${pi >= 0 ? String(pi + 1).padStart(2, '0') : '—'}</td>
       <td data-l="Art.-Nr." class="mono">${esc(m.sku || '—')}</td>
-      <td data-l="Artikel"><b>${esc(m.name)}</b></td>
+      <td data-l="Artikel"><b>${esc(m.name)}</b>${m.frei ? ' <span class="badge ol-free">ohne Lager</span>' : ''}${m.info ? `<small class="ol-info">${esc(m.info)}</small>` : ''}</td>
       <td data-l="Menge" class="mono">${esc(fmtNum(m.menge))} ${esc(m.einheit || '')}</td>
       <td data-l="Entnommen">${esc(new Date(m.ts || 0).toLocaleDateString('de-DE'))} · ${esc(m.von || '')}</td>
-      <td class="col-act no-print">${locked ? '' : `<button class="btn-del-row" data-act="order-stock-del" data-mid="${esc(m.id)}" title="Zurück ins Lager buchen">✕</button>`}</td>
+      <td class="col-act no-print">${locked ? '' : `${m.frei ? `<button class="btn-del-row" data-act="order-free-edit" data-mid="${esc(m.id)}" title="Bearbeiten">✎</button>` : ''}<button class="btn-del-row" data-act="order-stock-del" data-mid="${esc(m.id)}" title="${m.frei ? 'Entfernen' : 'Zurück ins Lager buchen'}">✕</button>`}</td>
     </tr>`; }).join('')}</tbody></table>`;
 }
 const orderBookingText = (o) => 'Auftrag ' + o.nr + ([o.code, o.fahrzeug].filter(Boolean).length ? ' · ' + [o.code, o.fahrzeug].filter(Boolean).join(' ') : '');
@@ -1406,6 +1407,7 @@ function openOrderStockPicker(rid) {
       <button class="btn-big" type="submit">Entnehmen</button>
     </form>
     <div class="setup-err" id="osp-err"></div>
+    <p class="osp-free">Teil hat keinen Lagerplatz? <button class="link-btn" data-n="free" type="button">Frei eintragen (ohne Lager) →</button></p>
     <div class="setup-back"><button class="link-btn" data-n="close" type="button">Abbrechen</button></div>
   </div>`;
   ov.classList.remove('hidden');
@@ -1424,6 +1426,7 @@ function openOrderStockPicker(rid) {
   ov.oninput = (e) => { if (e.target.id === 'osp-q') list(); };
   ov.onclick = async (e) => {
     if (e.target.closest('[data-n="close"]')) { close(); return; }
+    if (e.target.closest('[data-n="free"]')) { close(); openOrderFreePart(rid); return; }
     if (e.target.closest('[data-n="scan"]')) {
       const code = await scanBarcode('Artikel scannen'); if (!code) return;
       const x = findArticleByCode(code);
@@ -1477,8 +1480,10 @@ function openOrderStockPicker(rid) {
 async function removeOrderStock(mid) {
   const o = S.orderEdit; if (!o || orderLocked(o)) return;
   const m = o.lager.find(x => x.id === mid); if (!m) return;
-  const art = S.articles.find(x => x.id === m.aid);
-  if (!art) {
+  const art = m.frei ? null : S.articles.find(x => x.id === m.aid);
+  if (m.frei) {
+    if (!(await confirmModal(`„${m.name}“ aus dem Auftrag entfernen?`, 'Entfernen'))) return;
+  } else if (!art) {
     if (!(await confirmModal(`„${m.name}“ gibt es im Lager nicht mehr. Nur aus dem Auftrag entfernen?`, 'Entfernen'))) return;
   } else if (!(await confirmModal(`${fmtNum(m.menge)} ${m.einheit} „${m.name}“ wieder ins Lager zurückbuchen und aus dem Auftrag entfernen?`, 'Zurückbuchen'))) return;
   try {
@@ -1493,6 +1498,60 @@ async function removeOrderStock(mid) {
     saveOrderImmediately(); renderOrderStock();
     showToast(art ? 'Zurück ins Lager gebucht' : 'Aus dem Auftrag entfernt');
   } catch (err) { showToast((err && err.message) || 'Rückbuchung fehlgeschlagen'); }
+}
+
+/* Teil ohne Lagerplatz frei eintragen (keine Lagerbuchung) – neu oder bearbeiten */
+function openOrderFreePart(rid, mid) {
+  const o = S.orderEdit; if (!o || orderLocked(o)) return;
+  const old = mid ? o.lager.find(x => x.id === mid) : null;
+  const curRid = old ? old.rid || '' : rid || '';
+  const ov = $('setup');
+  const posOpts = o.rows.map((r, i) => ({ r, i })).filter(x => String(x.r.text || '').trim() || x.r.id === curRid)
+    .map(({ r, i }) => `<option value="${esc(r.id)}" ${r.id === curRid ? 'selected' : ''}>${String(i + 1).padStart(2, '0')} – ${esc(String(r.text || '').split('\n')[0].slice(0, 50) || '(ohne Text)')}</option>`).join('');
+  ov.innerHTML = `<div class="setup-card osp-card">${cardHead}
+    <h3>${old ? 'Teil bearbeiten' : 'Teil ohne Lager'}</h3>
+    <p>Für Ersatzteile, die keinen Lagerplatz haben (z. B. direkt bestellt oder mitgebracht). Es wird <b>nichts im Lager gebucht</b>.</p>
+    <form id="ofp-form" novalidate>
+      <div class="field"><label for="ofp-name">Bezeichnung *</label><input id="ofp-name" autocomplete="off" placeholder="z. B. Spiegelglas rechts" value="${esc(old ? old.name : '')}"></div>
+      <div class="field"><label for="ofp-sku">Teile-Nr. <small>(optional)</small></label><input id="ofp-sku" autocomplete="off" value="${esc(old ? old.sku || '' : '')}"></div>
+      <div class="ofp-row">
+        <div class="field"><label for="ofp-qty">Menge</label><input id="ofp-qty" inputmode="decimal" autocomplete="off" value="${esc(old ? fmtNum(old.menge) : '1')}"></div>
+        <div class="field"><label for="ofp-unit">Einheit</label><input id="ofp-unit" autocomplete="off" list="ofp-units" value="${esc(old ? old.einheit || '' : 'Stk.')}">
+          <datalist id="ofp-units"><option>Stk.</option><option>l</option><option>m</option><option>kg</option><option>Satz</option><option>Paar</option></datalist></div>
+      </div>
+      <div class="field"><label for="ofp-info">Lieferant / Bemerkung <small>(optional)</small></label><input id="ofp-info" autocomplete="off" placeholder="z. B. Liebherr, Lieferschein 4711" value="${esc(old ? old.info || '' : '')}"></div>
+      ${posOpts ? `<div class="field"><label for="ofp-pos">Bei Position eintragen <small>(optional)</small></label><select id="ofp-pos"><option value="">– keine –</option>${posOpts}</select></div>` : ''}
+      <button class="btn-big" type="submit">${old ? 'Speichern' : 'Eintragen'}</button>
+    </form>
+    <div class="setup-err" id="ofp-err"></div>
+    <div class="setup-back"><button class="link-btn" data-n="close" type="button">Abbrechen</button></div>
+  </div>`;
+  ov.classList.remove('hidden');
+  setTimeout(() => $('ofp-name') && $('ofp-name').focus(), 30);
+  const close = () => { ov.classList.add('hidden'); ov.onclick = null; ov.onsubmit = null; };
+  ov.onclick = (e) => { if (e.target.closest('[data-n="close"]')) close(); };
+  ov.onsubmit = (e) => {
+    e.preventDefault();
+    const name = $('ofp-name').value.trim(), qty = num($('ofp-qty').value);
+    if (!name) { $('ofp-err').textContent = 'Bitte eine Bezeichnung eingeben.'; $('ofp-name').focus(); return; }
+    if (!(qty > 0)) { $('ofp-err').textContent = 'Bitte eine Menge größer 0 eingeben.'; return; }
+    const cur = S.orderEdit; if (!cur || cur.id !== o.id) { close(); return; }
+    const sku = $('ofp-sku').value.trim(), einheit = $('ofp-unit').value.trim(), info = $('ofp-info').value.trim(), newRid = $('ofp-pos') ? $('ofp-pos').value : '';
+    const matText = [sku, name].filter(Boolean).join(' ') + ' – ' + fmtNum(qty) + (einheit ? ' ' + einheit : '');
+    const setMat = (r, oldLine, newLine) => {   // Zeile bei der Position „Material / Teile“ pflegen
+      let lines = String(r.mat || '').split('\n'); const i = oldLine ? lines.indexOf(oldLine) : -1;
+      if (i >= 0) { if (newLine) lines[i] = newLine; else lines.splice(i, 1); } else if (newLine) lines.push(newLine);
+      r.mat = lines.join('\n').replace(/^\n+|\n+$/g, '');
+      const ta = $('view-order').querySelector(`tr[data-rid="${r.id}"] textarea[data-f="mat"]`); if (ta) { ta.value = r.mat; autoSize(ta); }
+    };
+    const prev = old && cur.lager.find(x => x.id === old.id);
+    if (prev && prev.rid) { const r = cur.rows.find(x => x.id === prev.rid); if (r) setMat(r, prev.matText, prev.rid === newRid ? matText : ''); }
+    if (newRid && (!prev || prev.rid !== newRid)) { const r = cur.rows.find(x => x.id === newRid); if (r) setMat(r, '', matText); }
+    const entry = { ...(prev || { id: newId(), ts: Date.now(), von: S.me || '' }), frei: true, aid: '', name, sku, einheit, menge: qty, info, rid: newRid, matText: newRid ? matText : '' };
+    if (prev) Object.assign(prev, entry); else cur.lager.push(entry);
+    saveOrderImmediately(); renderOrderStock(); close();
+    showToast(prev ? 'Gespeichert' : `${name} eingetragen (ohne Lager)`);
+  };
 }
 
 /* ---------- Anhänge am Auftrag (Bilder, Videos, PDF …) ---------- */
@@ -1624,8 +1683,8 @@ async function buildOrderPdf(o) {
     rows.length ? rows.map((r, i) => [String(i + 1).padStart(2, '0'), r.text || '', r.mat || '', r.h || '', r.done ? 'X' : '']) : [['', 'Keine Positionen eingetragen', '', '', '']],
     { columnStyles: { 0: { cellWidth: 11 }, 2: { cellWidth: 55 }, 3: { cellWidth: 13, halign: 'right' }, 4: { cellWidth: 11, halign: 'center' } } });
   pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9); pdf.setTextColor(...grey); pdf.text('Summe Arbeitsstunden: ' + fmtHours(orderHours(o)), W - M, y - 3, { align: 'right' }); y += 2;
-  if (o.lager.length) { section('Material aus dem Lager');
-    table(['Art.-Nr.', 'Artikel', 'Menge', 'Entnommen'], o.lager.map(m => [m.sku || '—', m.name, fmtNum(m.menge) + ' ' + (m.einheit || ''), new Date(m.ts || 0).toLocaleDateString('de-DE') + ' · ' + (m.von || '')])); }
+  if (o.lager.length) { section('Material & Ersatzteile');
+    table(['Art.-/Teile-Nr.', 'Artikel', 'Menge', 'Eingetragen'], o.lager.map(m => [m.sku || '—', m.name + (m.frei ? ' (ohne Lager)' : '') + (m.info ? '\n' + m.info : ''), fmtNum(m.menge) + ' ' + (m.einheit || ''), new Date(m.ts || 0).toLocaleDateString('de-DE') + ' · ' + (m.von || '')])); }
   if (String(o.notes || '').trim()) { section('Bemerkungen / Mängel'); table(null, [[o.notes]], { theme: 'plain' }); }
   section('Ausführende Mitarbeiter'); table(null, [[o.crew.map(monteurLabel).join(', ') || '—']], { theme: 'plain' });
   const files = S.orderFiles || [];
@@ -4257,6 +4316,8 @@ const actions = {
   'order-link-open': () => { const oid = draft.header && draft.header.orderId; if (oid && S.orders.some(x => x.id === oid)) openOrder(oid); },
   'order-stock-row': (btn) => { const tr = btn.closest('tr[data-rid]'); if (tr) openOrderStockPicker(tr.dataset.rid); },
   'order-stock-del': (btn) => removeOrderStock(btn.dataset.mid),
+  'order-free-add': () => openOrderFreePart(),
+  'order-free-edit': (btn) => openOrderFreePart(null, btn.dataset.mid),
   'order-done': () => {
     const o = S.orderEdit; if (!o) return;
     const locked = orderLocked(o), isNew = S.orderIsNew === o.id;
