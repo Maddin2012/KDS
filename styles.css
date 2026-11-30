@@ -1336,3 +1336,10 @@
   .ak-todo { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; background:var(--orange-lt); border:1px solid var(--orange); border-radius:10px; padding:10px 14px; margin-bottom:14px }
   .ak-todo .btn-sec { margin-left:auto }
   @media (max-width:700px) { .td-in { grid-template-columns:1fr } }
+  /* Kopier-Knöpfe FIN / Werk-Nr. */
+  .cp-cell { display:inline-flex; align-items:center; gap:6px; max-width:100% }
+  .cp-btn { flex:none; width:26px; height:26px; padding:0; border:1px solid var(--line); border-radius:6px; background:var(--surface); color:var(--muted);
+    font-size:14px; line-height:1; cursor:pointer; display:inline-flex; align-items:center; justify-content:center }
+  .cp-btn:hover { border-color:var(--orange); color:var(--orange-dk) }
+  .cp-btn.ok { border-color:var(--done); color:var(--done); font-weight:700 }
+  @media (pointer:coarse) { .cp-btn { width:34px; height:34px; font-size:16px } }

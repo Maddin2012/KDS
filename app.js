@@ -1864,6 +1864,15 @@ function renderStats() {
         : `<p class="proto-meta">Im Jahr ${year} gibt es noch keine Aufträge.</p>`}</div>`;
 }
 
+/* Kopier-Knopf (FIN, Werk-Nr.) */
+const copyBtn = (val, label) => val ? `<button type="button" class="cp-btn no-print" data-act="copy-val" data-v="${esc(val)}" data-l="${esc(label)}" title="${esc(label)} kopieren" aria-label="${esc(label)} kopieren">⧉</button>` : '';
+async function copyText(txt) {
+  try { await navigator.clipboard.writeText(txt); return true; } catch (e) {}
+  const ta = document.createElement('textarea'); ta.value = txt; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+  document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, txt.length);
+  let ok = false; try { ok = document.execCommand('copy'); } catch (e) {} ta.remove(); return ok;
+}
+
 /* ---------- To-Do-Liste der Werkstatt ---------- */
 /* Eingegebene Fahrzeug-ID einem Fahrzeug im Fuhrpark zuordnen (Nummer, Kennzeichen oder Auswahl aus der Liste) */
 function todoVehicle(val) {
@@ -2367,7 +2376,7 @@ function addOrderRow() {
   all[all.length - 1].focus();
 }
 // Fuhrpark: Doppelklick bzw. Enter auf einer Zeile öffnet das Fahrzeug direkt
-document.addEventListener('dblclick', (e) => { if (e.target.closest && e.target.closest('.fe-in')) return; const r = e.target.closest && e.target.closest('#fleet-list .fleet-row'); if (r) { S.selVeh = r.dataset.vid; openAkte(r.dataset.vid); } });
+document.addEventListener('dblclick', (e) => { if (e.target.closest && e.target.closest('.fe-in, .cp-btn')) return; const r = e.target.closest && e.target.closest('#fleet-list .fleet-row'); if (r) { S.selVeh = r.dataset.vid; openAkte(r.dataset.vid); } });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target.matches && e.target.matches('#fleet-list .fe-in')) { e.target.blur(); return; }
   if (e.key === 'Enter' && e.target.matches && e.target.matches('#fleet-list .fleet-row')) { S.selVeh = e.target.dataset.vid; openAkte(e.target.dataset.vid); }
@@ -2618,8 +2627,8 @@ function renderFleet() {
           <td data-l="Fahrzeug"><b>${esc(v.typ || '—')}</b>${v._pending ? ' <span class="badge pend" title="Wird übertragen">⟳</span>' : ''}</td>
           <td data-l="Kennzeichen" class="mono">${esc(v.kz || '—')}</td>
           <td data-l="Fahrer">${esc(v.fahrer || '—')}</td>
-          <td data-l="FIN" class="mono fin">${esc(v.fin || '—')}</td>
-          <td data-l="Werk-Nr." class="mono">${esc(v.werk || '—')}</td>
+          <td data-l="FIN" class="mono fin"><span class="cp-cell">${esc(v.fin || '—')}${copyBtn(v.fin, 'FIN')}</span></td>
+          <td data-l="Werk-Nr." class="mono"><span class="cp-cell">${esc(v.werk || '—')}${copyBtn(v.werk, 'Werk-Nr.')}</span></td>
           <td data-l="Baujahr" class="mono">${esc(v.baujahr || '—')}</td>
           <td data-l="UVV fällig">${due(v, 'uvv')}</td>
           <td data-l="HU fällig">${due(v, 'hu')}</td>
@@ -2703,6 +2712,7 @@ function renderAkte() {
     lbh: S.akteFiles.filter(f => f.kind === 'lbh').length, notizen: S.akteNotes.length };
   const due = (label, iso) => { const st = dueState(iso); return `<div class="ak-f"><label>${label}</label><span class="due ${st}">${esc(fmtDay(iso) || '—')}</span></div>`; };
   const fld = (label, val, cls = '') => `<div class="ak-f"><label>${label}</label><b class="${cls}">${esc(val || '—')}</b></div>`;
+  const fldCp = (label, val) => `<div class="ak-f"><label>${label}</label><span class="cp-cell"><b class="mono">${esc(val || '—')}</b>${copyBtn(val, label)}</span></div>`;
   $('view-vehicle').innerHTML = `
     <div class="proto-banner no-print">
       <button class="btn-sec" data-act="back-fleet" type="button">← Fuhrpark</button>
@@ -2712,7 +2722,7 @@ function renderAkte() {
       <div class="ak-title"><span class="ak-id mono">${esc(v.code || '—')}</span><div><h3>${esc([v.hersteller, v.typ].filter(Boolean).join(' '))}</h3>
         <span class="proto-meta">${esc([v.gruppe, v.kz].filter(Boolean).join(' · '))}</span></div></div>
       <div class="ak-grid">
-        ${fld('Kennzeichen', v.kz, 'mono')}${fld('Fahrer', v.fahrer)}${fld('FIN', v.fin, 'mono')}${fld('Werk-Nr.', v.werk, 'mono')}${fld('Baujahr', v.baujahr, 'mono')}
+        ${fld('Kennzeichen', v.kz, 'mono')}${fld('Fahrer', v.fahrer)}${fldCp('FIN', v.fin)}${fldCp('Werk-Nr.', v.werk)}${fld('Baujahr', v.baujahr, 'mono')}
         ${due('UVV fällig', v.uvv)}${due('HU fällig', v.hu)}${due('SP fällig', v.sp)}
         <div class="ak-f"><label>Letzter Service</label><span class="due ${dueState(serviceDue(v.letzterService))}">${esc(fmtDay(v.letzterService) || '—')}</span></div>
       </div>
@@ -4210,6 +4220,8 @@ const actions = {
   'order-share': () => openOrderShare(),
   'lstats-reload': () => { S.lstats = null; renderLagerStats(); },
   'todo-add': () => addTodo(),
+  'copy-val': async (b) => { const ok = await copyText(b.dataset.v); showToast(ok ? `${b.dataset.l} kopiert: ${b.dataset.v}` : 'Kopieren nicht möglich');
+    if (ok) { b.classList.add('ok'); b.textContent = '✓'; setTimeout(() => { b.classList.remove('ok'); b.textContent = '⧉'; }, 1400); } },
   'todo-toggle': (el) => { const t = S.todos.find(x => x.id === el.dataset.id); if (!t) return;
     const done = !t.done; saveTodoPatch(t.id, { done, doneVon: done ? S.me || '' : '', doneTs: done ? Date.now() : 0 }); if (done) showToast('Erledigt ✓'); },
   'todo-edit': (el) => { S.todoEditId = el.dataset.id; renderTodoList(true); const ta = document.querySelector('.td-e-text'); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } },
