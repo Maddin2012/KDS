@@ -190,8 +190,20 @@ function renderNavGroups() {
   });
 }
 
+/* To-Do-Liste nur für SE/KÖ: Abo erst als Admin starten, beim Wechsel auf einen Mitarbeiter beenden */
+let todoUnsub = null, todoRetry = null;
+function ensureTodoSub() {
+  if (!S.store) return;
+  if (amAdmin() && !todoUnsub) {
+    todoUnsub = S.store.onTodos((l) => { S.todos = l; S.todoError = false; if (S.view === 'todo') renderTodoList(); if (S.view === 'vehicle') renderAkteTodos(); },
+      (err) => { S.todoError = err && err.code === 'permission-denied' ? 'rules' : 'other'; if (S.view === 'todo') renderTodoList();
+        todoUnsub = null; clearTimeout(todoRetry); todoRetry = setTimeout(ensureTodoSub, 8000); }) || (() => {});   // z. B. Admin-Recht noch nicht angekommen
+  } else if (!amAdmin() && todoUnsub) { todoUnsub(); todoUnsub = null; S.todos = []; }
+}
 function renderNav() {
   renderNavGroups();
+  ensureTodoSub();
+  $('nav-todo').classList.toggle('hidden', !amAdmin());
   const nav = $('nav-cats');
   nav.querySelectorAll('.nav-item').forEach(n => n.remove());
   CATEGORIES.forEach(cat => {
@@ -2041,6 +2053,7 @@ function saveTodoPatch(id, patch) {
 /* Offene To-Dos in der Fahrzeugakte */
 function renderAkteTodos() {
   const el = $('ak-todos'); if (!el || !S.openVehId) return;
+  if (!amAdmin()) { el.innerHTML = ''; return; }
   const v = S.vehicles.find(x => x.id === S.openVehId);
   const l = S.todos.filter(t => !t.done && (t.vehId === S.openVehId || (!t.vehId && v && t.code && t.code.toLowerCase() === (v.code || '').toLowerCase())));
   el.innerHTML = l.length ? `<div class="ak-todo"><b>📝 ${l.length} offene${l.length === 1 ? 's' : ''} To-Do${l.length === 1 ? '' : 's'}:</b> ${l.slice(0, 4).map(t => esc(t.text.split('\n')[0])).join(' · ')}${l.length > 4 ? ' …' : ''}
@@ -3197,7 +3210,7 @@ function render() {
   if (S.view !== 'order' && orderFilesFor) closeOrderFiles();
   if (S.fleetEdit && (S.view !== 'fleet' || !amAdmin())) { flushFleetEdit(); S.fleetEdit = false; }
   if (S.view === 'reorder' && !amAdmin()) S.view = 'stock';   // Bestellvorschläge nur für SE/KÖ
-  if ((S.view === 'stats' || S.view === 'lstats') && !amAdmin()) S.view = 'home';      // Statistik nur für SE/KÖ
+  if ((S.view === 'stats' || S.view === 'lstats' || S.view === 'todo') && !amAdmin()) S.view = 'home';      // Statistik nur für SE/KÖ
   if (S.view === 'list') {
     if (S.edit) renderEdit();
     else { renderFill(); applyHeader(draft.header); renderMonteure(); }
@@ -4913,8 +4926,6 @@ async function start() {
   };
   S.store.onLost(() => onLostAccess(false));
   // Offene Verbindungen merken eine Sperre nicht von selbst – daher das Werkstatt-Dokument beobachten
-  S.store.onTodos((l) => { S.todos = l; S.todoError = false; if (S.view === 'todo') renderTodoList(); if (S.view === 'vehicle') renderAkteTodos(); },
-    (err) => { S.todoError = err && err.code === 'permission-denied' ? 'rules' : 'other'; if (S.view === 'todo') renderTodoList(); });
   S.store.onRunning((l) => { S.running = l; if (S.view === 'live') renderLive(); if (S.view === 'liveview') renderLiveView(); });
   setInterval(() => { if (S.view === 'live') renderLive(); }, 30000);    // „vor x Min.“ aktuell halten
   S.store.onWorkshop((d) => {

@@ -219,19 +219,20 @@ await t('Notiz im fremden Namen abgelehnt', assertFails(setDoc(ak(brA, 'notizen'
 await t('Anderer Mitarbeiter löscht fremde Notiz NICHT', assertFails(deleteDoc(ak(keA, 'notizen', 'n1'))));
 await t('Admin löscht Notiz', assertSucceeds(deleteDoc(ak(seA, 'notizen', 'n1'))));
 
-// ---------- To-Do-Liste ----------
+// ---------- To-Do-Liste (nur SE/KÖ) ----------
 const td = (db, id) => doc(db, 'workshops', W5, 'todos', id);
-const frT = env.authenticatedContext('fremd').firestore();
-const tdo = { text: 'Spiegel tauschen', code: '243', vehId: '', done: false, uid: 'br', von: 'BR', ts: 1 };
-await t('Mitarbeiter trägt To-Do ein', assertSucceeds(setDoc(td(brA, 't1'), tdo)));
-await t('To-Do im fremden Namen abgelehnt', assertFails(setDoc(td(brA, 't2'), { ...tdo, uid: 'se' })));
-await t('Leeres To-Do abgelehnt', assertFails(setDoc(td(brA, 't3'), { ...tdo, text: '' })));
-await t('Fremder liest To-Dos NICHT', assertFails(getDoc(td(frT, 't1'))));
-await t('Anderer Mitarbeiter hakt To-Do ab', assertSucceeds(setDoc(td(keA, 't1'), { ...tdo, done: true, doneVon: 'KE' })));
-await t('Ersteller darf nicht umgeschrieben werden', assertFails(setDoc(td(keA, 't1'), { ...tdo, uid: 'neu' })));
-await t('Anderer Mitarbeiter löscht fremdes To-Do NICHT', assertFails(deleteDoc(td(keA, 't1'))));
-await t('Ersteller löscht eigenes To-Do', assertSucceeds(deleteDoc(td(brA, 't1'))));
-await t('Admin löscht To-Do', assertSucceeds(setDoc(td(brA, 't4'), tdo).then(() => deleteDoc(td(seA, 't4')))));
+const tdo = { text: 'Spiegel tauschen', code: '243', vehId: '', done: false, uid: 'se', von: 'SE', ts: 1 };
+await t('Admin trägt To-Do ein', assertSucceeds(setDoc(td(seA, 't1'), tdo)));
+await t('Admin liest To-Dos', assertSucceeds(getDoc(td(seA, 't1'))));
+await t('To-Do im fremden Namen abgelehnt', assertFails(setDoc(td(seA, 't2'), { ...tdo, uid: 'br' })));
+await t('Leeres To-Do abgelehnt', assertFails(setDoc(td(seA, 't3'), { ...tdo, text: '' })));
+await t('Admin hakt To-Do ab', assertSucceeds(setDoc(td(seA, 't1'), { ...tdo, done: true, doneVon: 'SE' })));
+await t('Mitarbeiter liest To-Dos NICHT', assertFails(getDoc(td(brA, 't1'))));
+await t('Mitarbeiter listet To-Dos NICHT', assertFails(getDocs(collection(brA, 'workshops', W5, 'todos'))));
+await t('Mitarbeiter trägt KEIN To-Do ein', assertFails(setDoc(td(brA, 't5'), { ...tdo, uid: 'br' })));
+await t('Mitarbeiter hakt NICHT ab', assertFails(setDoc(td(brA, 't1'), { ...tdo, done: false })));
+await t('Mitarbeiter löscht NICHT', assertFails(deleteDoc(td(brA, 't1'))));
+await t('Admin löscht To-Do', assertSucceeds(deleteDoc(td(seA, 't1'))));
 await t('Mitarbeiter lädt Datei-Stück hoch', assertSucceeds(setDoc(ak(brA, 'dateien', 'f1', 'teile', '0000'), { data: 'AAAA', n: 0 })));
 await t('Mitarbeiter legt Datei an', assertSucceeds(setDoc(ak(brA, 'dateien', 'f1'), { kind: 'bild', name: 'a.jpg', uid: 'br', chunks: 1, ts: 1 })));
 await t('Stück nach Fertigstellung nicht mehr anhängen', assertFails(setDoc(ak(brA, 'dateien', 'f1', 'teile', '0001'), { data: 'BBBB', n: 1 })));
