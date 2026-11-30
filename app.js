@@ -2729,9 +2729,14 @@ function renderFleet() {
         ${months.map(m => `<option value="${m}">${mLabel(m)} (${list.filter(v => dueDateOf(v, kind).startsWith(m)).length})</option>`).join('')}</select>` : '<span class="fm-hint">Tipp: oben eine Prüfung wählen, dann nach Monat markieren</span>'}
       ${nMark ? `<button class="btn-sec" data-act="fleet-print-marked" type="button">🖨 Markierte drucken</button><button class="btn-sec" data-act="fleet-unmark" type="button">Auswahl aufheben</button>` : ''}
     </div>`;
+  // Druck der markierten Fahrzeuge: schlichte Tabelle mit ID, Kennzeichen, SP, HU, Tacho, UVV (Reihenfolge wie auf dem Bildschirm)
+  const markedTable = () => { const cols = [['sp', 'SP'], ['hu', 'HU'], ['tacho', 'Tacho'], ['uvv', 'UVV']];
+    const pd = (v, k) => !v[k] ? '' : k === 'tacho' ? fmtDay(v[k]) : smon(v[k]).replace(/\/(\d{2})$/, '/20$1');
+    return `<table class="fm-ptable"><thead><tr><th>ID</th><th>Kennzeichen</th>${cols.map(([k, l]) => `<th${kind === k ? ' class="on"' : ''}>${l}</th>`).join('')}</tr></thead>
+      <tbody>${list.filter(v => S.fleetMarked.has(v.id)).map(v => `<tr><td>${esc(v.code || '')}</td><td>${esc(v.kz || '')}</td>${cols.map(([k]) => `<td${kind === k ? ' class="on"' : ''}>${esc(pd(v, k))}</td>`).join('')}</tr>`).join('')}</tbody></table>`; };
   const pTitle = `Fuhrpark${kind ? ' – ' + KIND_LABEL[kind] : ''} · ${nMark} Fahrzeug${nMark === 1 ? '' : 'e'} · Stand ${new Date().toLocaleDateString('de-DE')}`;
   $('fleet-list').innerHTML = `
-    ${markBar}<h2 class="fm-ptitle">${esc(pTitle)}</h2>
+    ${markBar}<h2 class="fm-ptitle">${esc(pTitle)}</h2>${nMark ? markedTable() : ''}
     ${edit ? '<div class="fe-bar no-print">✎ <b>Bearbeitungsmodus</b> – Änderungen werden automatisch gespeichert. Zum Beenden den Stift erneut antippen.</div>' : ''}
     <div class="fleet-scroll"><table class="fleet-table${edit ? ' fe-mode' : ''}">
       <thead><tr>${edit ? '' : `<th class="fm-c no-print"><input type="checkbox" id="fm-all" ${list.length && list.every(v => S.fleetMarked.has(v.id)) ? 'checked' : ''} aria-label="Alle angezeigten markieren" title="Alle angezeigten markieren"></th>`}<th>ID</th>${edit ? '<th>Hersteller</th>' : ''}<th>Fahrzeug</th><th>Kennzeichen</th><th>Fahrer</th><th>FIN</th><th>Werk-Nr.</th><th title="Baujahr">Bj.</th><th${hl('uvv')}>UVV</th><th${hl('hu')}>HU</th><th${hl('sp')}>SP</th><th${hl('tacho')}>Tacho</th><th${hl('service')} title="Letzter Service">Service</th></tr></thead>
