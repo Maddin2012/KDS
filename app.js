@@ -37,6 +37,7 @@ const S = {
   selVeh: null,             // im Fuhrpark markiertes Fahrzeug
   ordersFilter: '',
   openVehId: null,          // geöffnete Fahrzeugakte
+  todos: [], todoFilter: 'offen', todoQ: '', todoEditId: null,
   running: [],              // laufende Servicelisten aller Geräte (Live-Übersicht)
   liveId: null,             // in der Live-Ansicht geöffnete fremde Liste
   akteTab: 'historie',
@@ -160,7 +161,7 @@ function promptModal(message, okLabel, { value = '', type = 'text', inputmode = 
 const activeGroups = () => (S.view === 'stock' || S.view === 'article' || S.view === 'reorder') ? ['lager']
   : (S.view === 'list' || S.view === 'archive' || S.view === 'protocol' || S.view === 'live' || S.view === 'liveview') ? ['werkstatt', 'orders', 'service']
   : (S.view === 'orders' || S.view === 'order') ? ['werkstatt', 'orders']
-  : (S.view === 'fleet' || S.view === 'vehicle') ? ['werkstatt'] : [];
+  : (S.view === 'fleet' || S.view === 'vehicle' || S.view === 'todo') ? ['werkstatt'] : [];
 const viewGroup = () => activeGroups().slice(-1)[0] || '';
 function navClosed() { return lsJson('kds_nav_closed', {}) || {}; }
 /* Startseite: alle Gruppen zu, nur die Hauptkategorien (Werkstatt, Lager) sichtbar */
@@ -202,6 +203,7 @@ function renderNav() {
   $('nav-archive').classList.toggle('active', S.view === 'archive' || S.view === 'protocol');
   $('nav-live').classList.toggle('active', S.view === 'live' || S.view === 'liveview');
   $('nav-fleet').classList.toggle('active', S.view === 'fleet' || S.view === 'vehicle');
+  $('nav-todo').classList.toggle('active', S.view === 'todo');
   document.querySelectorAll('#nav-orders .nav-item[data-ostatus]').forEach(n => n.classList.toggle('active',
     (S.view === 'orders' || S.view === 'order') && (n.dataset.ostatus || '') === S.ordersFilter));
   $('orders-count').textContent = S.orders.filter(o => o.status !== 'fertig').length;
@@ -235,6 +237,7 @@ function renderChrome() {
   if (mode === 'home') title = 'Startseite';
   else if (mode === 'stats') title = 'Statistik Aufträge';
   else if (mode === 'lstats') title = 'Statistik Lager';
+  else if (mode === 'todo') title = 'To-Do-Liste';
   else if (mode === 'live') title = 'Laufende Servicelisten';
   else if (mode === 'liveview') { const r = S.running.find(x => x.id === S.liveId); title = 'Live: ' + (r ? r.cat + ' ' + ((r.draft && r.draft.header && r.draft.header.fId) || '') : 'Serviceliste'); }
   else if (mode === 'archive') title = 'Archiv';
@@ -251,7 +254,7 @@ function renderChrome() {
   } else title = (S.edit ? 'Vorlage ' : 'Serviceliste ') + S.cat;
   $('main-title').textContent = title;
   $('hero-badge').innerHTML = mode === 'order' && S.orderEdit ? statusBadge(S.orderEdit.status) : '';
-  $('sidebar-sub').textContent = mode === 'home' ? 'Betriebsportal' : (mode === 'stats' || mode === 'lstats') ? 'Statistik' : (mode === 'live' || mode === 'liveview') ? 'Laufende Listen' : (mode === 'stock' || mode === 'article' || mode === 'reorder') ? 'Lager' : (mode === 'orders' || mode === 'order') ? 'Werkstattaufträge' : (mode === 'fleet' || mode === 'vehicle') ? 'Fuhrpark' : (mode === 'archive' || mode === 'protocol' || mode === 'protoedit') ? 'Archiv' : 'Serviceliste ' + S.cat;
+  $('sidebar-sub').textContent = mode === 'home' ? 'Betriebsportal' : (mode === 'stats' || mode === 'lstats') ? 'Statistik' : mode === 'todo' ? 'To-Do-Liste' : (mode === 'live' || mode === 'liveview') ? 'Laufende Listen' : (mode === 'stock' || mode === 'article' || mode === 'reorder') ? 'Lager' : (mode === 'orders' || mode === 'order') ? 'Werkstattaufträge' : (mode === 'fleet' || mode === 'vehicle') ? 'Fuhrpark' : (mode === 'archive' || mode === 'protocol' || mode === 'protoedit') ? 'Archiv' : 'Serviceliste ' + S.cat;
   document.title = title + ' · Krandienst Schulz';
 
   $('view-home').classList.toggle('hidden', S.view !== 'home');
@@ -261,6 +264,7 @@ function renderChrome() {
   $('view-live').classList.toggle('hidden', S.view !== 'live' && S.view !== 'liveview');
   $('view-stats').classList.toggle('hidden', S.view !== 'stats');
   $('view-lstats').classList.toggle('hidden', S.view !== 'lstats');
+  $('view-todo').classList.toggle('hidden', S.view !== 'todo');
   $('view-protocol').classList.toggle('hidden', S.view !== 'protocol');
   $('view-fleet').classList.toggle('hidden', S.view !== 'fleet');
   $('view-vehicle').classList.toggle('hidden', S.view !== 'vehicle');
@@ -269,7 +273,7 @@ function renderChrome() {
   $('view-stock').classList.toggle('hidden', S.view !== 'stock');
   $('view-article').classList.toggle('hidden', S.view !== 'article');
   $('view-reorder').classList.toggle('hidden', S.view !== 'reorder');
-  $('cards').classList.toggle('hidden', ['home', 'stats', 'lstats', 'live', 'liveview', 'archive', 'edit', 'fleet', 'vehicle', 'orders', 'order', 'stock', 'article', 'reorder'].includes(mode));
+  $('cards').classList.toggle('hidden', ['home', 'stats', 'lstats', 'todo', 'live', 'liveview', 'archive', 'edit', 'fleet', 'vehicle', 'orders', 'order', 'stock', 'article', 'reorder'].includes(mode));
   $('edit-banner').classList.toggle('hidden', mode !== 'edit');
   renderOrderLink();
   const cp = document.querySelector('#hero-actions [data-act="close-protocol"]');
@@ -1860,6 +1864,102 @@ function renderStats() {
         : `<p class="proto-meta">Im Jahr ${year} gibt es noch keine Aufträge.</p>`}</div>`;
 }
 
+/* ---------- To-Do-Liste der Werkstatt ---------- */
+/* Eingegebene Fahrzeug-ID einem Fahrzeug im Fuhrpark zuordnen (Nummer, Kennzeichen oder Auswahl aus der Liste) */
+function todoVehicle(val) {
+  const s = String(val || '').trim().toLowerCase(); if (!s) return null;
+  return S.vehicles.find(v => (v.code || '').toLowerCase() === s) || S.vehicles.find(v => vehicleLabel(v).toLowerCase() === s)
+    || S.vehicles.find(v => (v.kz || '').toLowerCase().replace(/\s+/g, '') === s.replace(/\s+/g, '')) || null;
+}
+const tdTs = (ts) => new Date(ts || 0).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
+const todoVehLabel = (t) => { const v = t.vehId && S.vehicles.find(x => x.id === t.vehId); return v ? vehicleLabel(v) : (t.code || ''); };
+function renderTodos() {
+  const box = $('view-todo'); if (!box) return;
+  // Eingabe bleibt stehen, nur die Liste wird bei Änderungen neu gezeichnet
+  if (!box.querySelector('#td-list')) {
+    box.innerHTML = `<div class="box td-new no-print">
+        <div class="td-in">
+          <div class="o-field td-veh"><label>Fahrzeug-ID <small>(leer = allgemein)</small></label>
+            <input id="td-veh" list="td-vehs" autocomplete="off" placeholder="z. B. 243"><datalist id="td-vehs"></datalist></div>
+          <div class="o-field td-txt"><label>Was ist zu tun?</label>
+            <div class="bc-wrap"><textarea id="td-text" rows="2" placeholder="z. B. Spiegel rechts tauschen, Öl nachfüllen …"></textarea>
+            ${SpeechRec ? '<button class="scan-btn sm mic-btn" data-act="todo-dict" type="button" title="Diktieren">🎤</button>' : ''}</div></div>
+        </div>
+        <div class="td-add-row"><span class="proto-meta" id="td-hint"></span><button class="btn-big td-btn" data-act="todo-add" type="button">+ Eintragen</button></div>
+      </div>
+      <div class="td-bar no-print">
+        <div class="seg" id="td-filter">${[['offen', 'Offen'], ['erledigt', 'Erledigt'], ['alle', 'Alle']].map(([k, l]) => `<button type="button" data-f="${k}">${l} <span></span></button>`).join('')}</div>
+        <input id="td-q" type="search" placeholder="Suchen …" value="${esc(S.todoQ)}">
+      </div>
+      <div id="td-list"></div>`;
+  }
+  $('td-vehs').innerHTML = S.vehicles.filter(v => v.code).slice().sort((a, b) => deSort(a.code, b.code)).map(v => `<option value="${esc(v.code)}">${esc(vehicleLabel(v))}</option>`).join('');
+  updateTodoHint(); renderTodoList();
+}
+function updateTodoHint() {
+  const h = $('td-hint'), el = $('td-veh'); if (!h || !el) return;
+  const val = el.value.trim(), v = todoVehicle(val);
+  h.textContent = !val ? 'Allgemein (kein Fahrzeug)' : v ? '✓ ' + vehicleLabel(v) : 'Nicht im Fuhrpark – wird so übernommen';
+}
+function renderTodoList(force) {
+  const list = $('td-list'); if (!list) return;
+  if (!force && S.todoEditId && list.querySelector('.td-item.editing') && list.contains(document.activeElement)) return;   // gerade am Bearbeiten → nicht stören
+  const open = S.todos.filter(t => !t.done).length, done = S.todos.length - open;
+  document.querySelectorAll('#td-filter button').forEach(b => { b.classList.toggle('on', b.dataset.f === S.todoFilter);
+    b.querySelector('span').textContent = b.dataset.f === 'offen' ? open : b.dataset.f === 'erledigt' ? done : S.todos.length; });
+  if (S.todoError) { list.innerHTML = `<div class="empty-note">${S.todoError === 'rules' ? 'Die To-Do-Liste wird gerade freigeschaltet – bitte in ein paar Minuten neu laden.' : 'To-Do-Liste konnte nicht geladen werden.'}</div>`; return; }
+  const q = S.todoQ.trim().toLowerCase();
+  const items = S.todos.filter(t => (S.todoFilter === 'alle' || (S.todoFilter === 'erledigt') === !!t.done)
+    && (!q || (t.text + ' ' + todoVehLabel(t) + ' ' + (t.von || '')).toLowerCase().includes(q)));
+  if (!items.length) { list.innerHTML = `<div class="empty-note">${q ? 'Nichts gefunden.' : S.todoFilter === 'erledigt' ? 'Noch nichts erledigt.' : 'Keine offenen Punkte. 👍'}</div>`; return; }
+  const groups = new Map();
+  items.forEach(t => { const k = t.vehId || (t.code ? 'c:' + t.code.toLowerCase() : ''); if (!groups.has(k)) groups.set(k, []); groups.get(k).push(t); });
+  const keys = [...groups.keys()].sort((a, b) => a === '' ? 1 : b === '' ? -1 : deSort(todoVehLabel(groups.get(a)[0]), todoVehLabel(groups.get(b)[0])));
+  list.innerHTML = keys.map(k => { const g = groups.get(k), v = g[0].vehId && S.vehicles.find(x => x.id === g[0].vehId);
+    g.sort((a, b) => (a.done - b.done) || (a.ts - b.ts));
+    return `<div class="box td-group"><div class="td-gh">${k === '' ? '<b>Allgemein</b>' : v ? `<button type="button" class="td-veh-link" data-act="todo-akte" data-id="${esc(v.id)}" title="Fahrzeugakte öffnen"><b>${esc(v.code || '')}</b> ${esc(v.typ || '')}</button>` : `<b>${esc(g[0].code)}</b>`}
+      <span class="proto-meta">${g.filter(t => !t.done).length} offen</span></div>
+      ${g.map(todoItem).join('')}</div>`; }).join('');
+}
+function todoItem(t) {
+  const mine = t.uid === S.store.uid, canDel = amAdmin() || mine;
+  if (S.todoEditId === t.id) return `<div class="td-item editing" data-id="${esc(t.id)}">
+      <div class="td-edit"><input class="td-e-veh" list="td-vehs" value="${esc(t.code || '')}" placeholder="Fahrzeug-ID (leer = allgemein)" autocomplete="off">
+        <textarea class="td-e-text" rows="3">${esc(t.text)}</textarea>
+        <div class="td-add-row"><button class="btn-sec" data-act="todo-edit-cancel" type="button">Abbrechen</button><button class="btn-big td-btn" data-act="todo-edit-save" data-id="${esc(t.id)}" type="button">Speichern</button></div></div></div>`;
+  return `<div class="td-item${t.done ? ' done' : ''}" data-id="${esc(t.id)}">
+    <label class="td-chk"><input type="checkbox" data-act="todo-toggle" data-id="${esc(t.id)}" ${t.done ? 'checked' : ''} aria-label="Erledigt"></label>
+    <div class="td-body"><div class="td-text">${esc(t.text)}</div>
+      <div class="td-meta">${esc(t.von || '')} · ${esc(tdTs(t.ts))}${t.done ? ` · <span class="td-ok">erledigt${t.doneVon ? ' von ' + esc(t.doneVon) : ''}${t.doneTs ? ' ' + esc(tdTs(t.doneTs)) : ''}</span>` : ''}${t._pending ? ' · <i>wird gespeichert …</i>' : ''}</div></div>
+    <div class="td-acts no-print"><button class="btn-del-row" data-act="todo-edit" data-id="${esc(t.id)}" title="Bearbeiten" type="button">✎</button>
+      ${canDel ? `<button class="btn-del-row" data-act="todo-del" data-id="${esc(t.id)}" title="Löschen" type="button">✕</button>` : ''}</div></div>`;
+}
+const todoData = (t) => ({ text: t.text, code: t.code || '', vehId: t.vehId || '', done: !!t.done, von: t.von || '', uid: t.uid, ts: t.ts,
+  doneVon: t.doneVon || '', doneTs: t.doneTs || 0, editVon: t.editVon || '' });
+async function addTodo() {
+  const te = $('td-text'), ve = $('td-veh'), text = te.value.trim();
+  if (!text) { showToast('Bitte eintragen, was zu tun ist'); te.focus(); return; }
+  const val = ve.value.trim(), v = todoVehicle(val);
+  const t = { text, code: v ? (v.code || val) : val, vehId: v ? v.id : '', done: false, von: S.me || '', uid: S.store.uid, ts: Date.now() };
+  te.value = ''; updateTodoHint();
+  if (S.todoFilter === 'erledigt') S.todoFilter = 'offen';
+  try { await S.store.saveTodo(S.store.newTodoId(), todoData(t)); showToast('Eingetragen'); }
+  catch (e) { te.value = text; showToast('Konnte nicht gespeichert werden'); }
+  te.focus();
+}
+function saveTodoPatch(id, patch) {
+  const t = S.todos.find(x => x.id === id); if (!t) return Promise.resolve();
+  return S.store.saveTodo(id, todoData({ ...t, ...patch })).catch(() => showToast('Konnte nicht gespeichert werden'));
+}
+/* Offene To-Dos in der Fahrzeugakte */
+function renderAkteTodos() {
+  const el = $('ak-todos'); if (!el || !S.openVehId) return;
+  const v = S.vehicles.find(x => x.id === S.openVehId);
+  const l = S.todos.filter(t => !t.done && (t.vehId === S.openVehId || (!t.vehId && v && t.code && t.code.toLowerCase() === (v.code || '').toLowerCase())));
+  el.innerHTML = l.length ? `<div class="ak-todo"><b>📝 ${l.length} offene${l.length === 1 ? 's' : ''} To-Do${l.length === 1 ? '' : 's'}:</b> ${l.slice(0, 4).map(t => esc(t.text.split('\n')[0])).join(' · ')}${l.length > 4 ? ' …' : ''}
+    <button class="btn-sec" data-act="todo-open-veh" type="button">Zur To-Do-Liste</button></div>` : '';
+}
+
 /* ---------- Lager-Statistik (nur SE/KÖ) ---------- */
 const euro0 = (v) => (Math.round(v) || 0).toLocaleString('de-DE') + ' €';
 const euroShort = (v) => Math.abs(v) >= 1000 ? (v / 1000).toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' T€' : Math.round(v) + ' €';
@@ -2617,12 +2717,14 @@ function renderAkte() {
         <div class="ak-f"><label>Letzter Service</label><span class="due ${dueState(serviceDue(v.letzterService))}">${esc(fmtDay(v.letzterService) || '—')}</span></div>
       </div>
     </div>
+    <div id="ak-todos" class="no-print"></div>
     <div class="ak-tabs no-print" role="tablist">${AKTE_TABS.map(([k, l]) => `<button type="button" role="tab" class="ak-tab${k === tab ? ' on' : ''}" data-act="akte-tab" data-tab="${k}" aria-selected="${k === tab}">${l}${cnt[k] ? ` <small>${cnt[k]}</small>` : ''}</button>`).join('')}</div>
     <div class="box ak-body">
       <div class="sec-title"><div class="title-left"><span>${esc(AKTE_TABS.find(t => t[0] === tab)[1])}</span></div><div id="ak-tools"></div></div>
       <div id="ak-content"></div>
     </div>`;
   renderAkteTab(v, hist);
+  renderAkteTodos();
   renderChrome();
 }
 function renderAkteTab(v, hist) {
@@ -2981,6 +3083,7 @@ function render() {
   } else if (S.view === 'archive') renderArchive();
   else if (S.view === 'stats') renderStats();
   else if (S.view === 'lstats') renderLagerStats();
+  else if (S.view === 'todo') renderTodos();
   else if (S.view === 'live') renderLive();
   else if (S.view === 'liveview') renderLiveView();
   else if (S.view === 'protocol') renderProtocol();
@@ -4106,6 +4209,23 @@ const actions = {
   'order-add-service': () => addServiceToOrder(),
   'order-share': () => openOrderShare(),
   'lstats-reload': () => { S.lstats = null; renderLagerStats(); },
+  'todo-add': () => addTodo(),
+  'todo-toggle': (el) => { const t = S.todos.find(x => x.id === el.dataset.id); if (!t) return;
+    const done = !t.done; saveTodoPatch(t.id, { done, doneVon: done ? S.me || '' : '', doneTs: done ? Date.now() : 0 }); if (done) showToast('Erledigt ✓'); },
+  'todo-edit': (el) => { S.todoEditId = el.dataset.id; renderTodoList(true); const ta = document.querySelector('.td-e-text'); if (ta) { ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); } },
+  'todo-edit-cancel': () => { S.todoEditId = null; renderTodoList(true); },
+  'todo-edit-save': (el) => { const row = el.closest('.td-item'), text = row.querySelector('.td-e-text').value.trim(), val = row.querySelector('.td-e-veh').value.trim();
+    if (!text) { showToast('Text darf nicht leer sein'); return; }
+    const v = todoVehicle(val); S.todoEditId = null;
+    saveTodoPatch(el.dataset.id, { text, code: v ? (v.code || val) : val, vehId: v ? v.id : '', editVon: S.me || '' }); renderTodoList(true); },
+  'todo-del': async (el) => { if (!(await confirmModal('Diesen Punkt löschen?', 'Löschen'))) return; S.store.deleteTodo(el.dataset.id).catch(() => showToast('Löschen fehlgeschlagen')); },
+  'todo-akte': (el) => { if (S.vehicles.some(v => v.id === el.dataset.id)) openAkte(el.dataset.id); },
+  'todo-open-veh': () => { const v = S.vehicles.find(x => x.id === S.openVehId); S.todoQ = v ? (v.code || '') : ''; S.todoFilter = 'offen'; S.view = 'todo';
+    const b = $('view-todo'); if (b) b.innerHTML = ''; render(); window.scrollTo(0, 0); },
+  'todo-dict': (btn) => { if (todoDictStop) { todoDictStop(); return; } const el = $('td-text'), base = el.value.trim();
+    todoDictStop = startDictation((fin, interim) => { el.value = [base, fin, interim].filter(Boolean).join(' '); }, (st, why) => {
+      if (st === 'start') btn.classList.add('on'); if (st === 'error') showToast(dictErr(why));
+      if (st === 'end' || st === 'error') { todoDictStop = null; btn.classList.remove('on'); } }); },
   'order-attach': () => { if (orderLocked(S.orderEdit)) return; const i = $('order-file'); i.value = ''; i.click(); },
   'order-file-view': (btn) => { const f = (S.orderFiles || []).find(x => x.id === btn.dataset.id); if (f && S.orderEdit) viewStoredFile('auftraege', S.orderEdit.id, f); },
   'order-file-del': async (btn) => { const f = (S.orderFiles || []).find(x => x.id === btn.dataset.id); if (!f || !S.orderEdit) return;
@@ -4208,6 +4328,7 @@ document.addEventListener('click', (e) => {
     if (nav.dataset.cat) switchCategory(nav.dataset.cat);
     else if (nav.dataset.view === 'archive') { flushTemplateSave(); S.view = 'archive'; render(); window.scrollTo(0, 0); }
     else if (nav.dataset.view === 'live') { flushTemplateSave(); S.view = 'live'; render(); window.scrollTo(0, 0); }
+    else if (nav.dataset.view === 'todo') { flushTemplateSave(); flushOrderSave(); S.view = 'todo'; render(); window.scrollTo(0, 0); }
     else if (nav.dataset.view === 'fleet') { flushTemplateSave(); flushOrderSave(); S.view = 'fleet'; render(); window.scrollTo(0, 0); }
     else if (nav.dataset.view === 'orders') { flushTemplateSave(); flushOrderSave(); S.ordersFilter = nav.dataset.ostatus || ''; S.view = 'orders'; render(); window.scrollTo(0, 0); }
     else if (nav.dataset.view === 'stock' || nav.dataset.view === 'reorder') {
@@ -4250,6 +4371,11 @@ $('btn-settings').addEventListener('click', openSettings);
 $('arch-search').addEventListener('input', renderArchive);
 $('arch-cat').addEventListener('change', renderArchive);
 $('fleet-search').addEventListener('input', renderFleet);
+let todoDictStop = null;
+$('view-todo').addEventListener('click', (e) => { const f = e.target.closest('#td-filter button'); if (f) { S.todoFilter = f.dataset.f; S.todoEditId = null; renderTodoList(true); } });
+$('view-todo').addEventListener('input', (e) => { if (e.target.id === 'td-veh') updateTodoHint(); if (e.target.id === 'td-q') { S.todoQ = e.target.value; renderTodoList(); } });
+$('view-todo').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.id === 'td-text') { e.preventDefault(); addTodo(); }
+  if (e.key === 'Enter' && e.target.id === 'td-veh') { e.preventDefault(); $('td-text').focus(); } });
 $('view-lstats').addEventListener('change', (e) => { if (e.target.id === 'ls-year') { S.lstatsYear = +e.target.value; renderLagerStats(); } });
 $('view-lstats').addEventListener('click', (e) => { const r = e.target.closest('.sc-arow'); if (r && r.dataset.aid && S.articles.some(x => x.id === r.dataset.aid)) openArticle(r.dataset.aid); });
 $('view-stats').addEventListener('change', (e) => { if (e.target.id === 'st-year') { S.statsYear = +e.target.value; renderStats(); } });
@@ -4581,6 +4707,8 @@ async function start() {
   };
   S.store.onLost(() => onLostAccess(false));
   // Offene Verbindungen merken eine Sperre nicht von selbst – daher das Werkstatt-Dokument beobachten
+  S.store.onTodos((l) => { S.todos = l; S.todoError = false; if (S.view === 'todo') renderTodoList(); if (S.view === 'vehicle') renderAkteTodos(); },
+    (err) => { S.todoError = err && err.code === 'permission-denied' ? 'rules' : 'other'; if (S.view === 'todo') renderTodoList(); });
   S.store.onRunning((l) => { S.running = l; if (S.view === 'live') renderLive(); if (S.view === 'liveview') renderLiveView(); });
   setInterval(() => { if (S.view === 'live') renderLive(); }, 30000);    // „vor x Min.“ aktuell halten
   S.store.onWorkshop((d) => {

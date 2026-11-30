@@ -1303,3 +1303,36 @@
   @media (max-width:900px) { .sc-two { grid-template-columns:1fr; gap:0 } }
   .sc-arow { cursor:pointer } .sc-arow:hover td { background:var(--hover) }
   .sc-cor { font-family:'IBM Plex Mono',monospace; font-weight:700; font-size:16px } .sc-cor.neg { color:#b42318 } .sc-cor.pos { color:var(--done) }
+  /* To-Do-Liste */
+  .td-new { display:grid; gap:10px }
+  .td-in { display:grid; grid-template-columns:200px 1fr; gap:12px; align-items:start }
+  .td-in label small { font-weight:400; text-transform:none; letter-spacing:0; color:var(--muted) }
+  .td-in input, .td-in textarea, .td-edit input, .td-edit textarea { width:100%; box-sizing:border-box; font:inherit; font-size:16px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--text) }
+  .td-in textarea, .td-edit textarea { resize:vertical; min-height:46px }
+  .td-in .bc-wrap { display:flex; gap:6px; align-items:flex-start }
+  .td-add-row { display:flex; align-items:center; justify-content:flex-end; gap:10px; flex-wrap:wrap }
+  .td-add-row .proto-meta { margin-right:auto }
+  .td-btn { width:auto; padding:10px 20px; margin:0 }
+  .td-bar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:4px 0 12px }
+  .td-bar .seg { display:inline-flex; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:var(--surface) }
+  .td-bar .seg button { border:0; background:none; padding:8px 14px; white-space:nowrap; display:inline-flex; align-items:baseline; gap:5px; font:inherit; font-weight:600; color:var(--text); cursor:pointer }
+  .td-bar .seg button + button { border-left:1px solid var(--line) }
+  .td-bar .seg button.on { background:var(--orange); color:#111 }
+  .td-bar .seg button span { font-family:'IBM Plex Mono',monospace; font-size:.85em; opacity:.75 }
+  .td-bar input { flex:1; min-width:160px; font:inherit; padding:8px 12px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--text) }
+  .td-group { padding-top:10px; padding-bottom:6px }
+  .td-gh { display:flex; align-items:baseline; justify-content:space-between; gap:10px; border-bottom:2px solid var(--text); padding-bottom:6px; margin-bottom:4px; font-size:1.05em }
+  .td-veh-link { border:0; background:none; padding:0; font:inherit; color:inherit; cursor:pointer; text-align:left }
+  .td-veh-link:hover b { color:var(--orange-dk) } .td-veh-link b { font-family:'IBM Plex Mono',monospace; font-size:1.1em; margin-right:4px }
+  .td-item { display:flex; gap:12px; align-items:flex-start; padding:10px 0; border-bottom:1px solid var(--line) }
+  .td-item:last-child { border-bottom:0 }
+  .td-chk input { width:24px; height:24px; margin:1px 0 0; accent-color:var(--done); cursor:pointer }
+  .td-body { flex:1; min-width:0 }
+  .td-text { white-space:pre-wrap; overflow-wrap:anywhere; font-size:1.05em }
+  .td-item.done .td-text { text-decoration:line-through; color:var(--muted) }
+  .td-meta { font-size:12.5px; color:var(--muted); margin-top:2px } .td-ok { color:var(--done); font-weight:600 }
+  .td-acts { display:flex; gap:4px }
+  .td-item.editing { display:block } .td-edit { display:grid; gap:8px }
+  .ak-todo { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; background:var(--orange-lt); border:1px solid var(--orange); border-radius:10px; padding:10px 14px; margin-bottom:14px }
+  .ak-todo .btn-sec { margin-left:auto }
+  @media (max-width:700px) { .td-in { grid-template-columns:1fr } }

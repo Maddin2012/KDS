@@ -156,6 +156,13 @@ export function createLocalStore() {
     onLagerCfg(cb) { cfgSubs.add(cb); cb(read(K_LCFG, {})); return () => cfgSubs.delete(cb); },
     async saveLagerCfg(data) { write(K_LCFG, { ...read(K_LCFG, {}), ...data }); cfgSubs.forEach(cb => cb(read(K_LCFG, {}))); },
 
+    /* ---------- To-Do-Liste ---------- */
+    onTodos(cb) { (this._todoSubs = this._todoSubs || new Set()).add(cb); cb(read('kds_local_todos', [])); return () => this._todoSubs.delete(cb); },
+    newTodoId() { return 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); },
+    async saveTodo(id, data) { const l = read('kds_local_todos', []).filter(x => x.id !== id); l.unshift({ ...data, id, updatedAt: Date.now() }); l.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+      write('kds_local_todos', l); (this._todoSubs || []).forEach(f => f(l)); },
+    async deleteTodo(id) { const l = read('kds_local_todos', []).filter(x => x.id !== id); write('kds_local_todos', l); (this._todoSubs || []).forEach(f => f(l)); },
+
     /* ---------- Werkstattaufträge ---------- */
     onOrders(cb) { orderSubs.add(cb); emitOrders(); return () => orderSubs.delete(cb); },
     async nextOrderNr(key) { const c = read(K_COUNT, {}); c[key] = (c[key] || 0) + 1; write(K_COUNT, c); return c[key]; },

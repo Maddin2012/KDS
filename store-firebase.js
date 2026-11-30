@@ -456,6 +456,15 @@ export function createCloudStore(cfg) {
       return track(setDoc(ref, { ...data, updatedBy: by || '', updatedAt: serverTimestamp() })).then(() => ref.id);
     },
     deleteVehicle(id) { return track(deleteDoc(doc(db, 'workshops', wid, 'fahrzeuge', id))); },
+    /* ---------- To-Do-Liste: todos/{id} ---------- */
+    onTodos(cb, onErr) {
+      const q = query(sub('todos'), orderBy('ts', 'desc'), limit(1500));
+      return onSnapshot(q, { includeMetadataChanges: true }, (qs) => { const l = []; qs.forEach(d => l.push({ ...d.data(), id: d.id, _pending: d.metadata.hasPendingWrites })); cb(l); },
+        (err) => { console.error(err); if (onErr) onErr(err); });
+    },
+    newTodoId() { return doc(sub('todos')).id; },
+    saveTodo(id, data) { return track(setDoc(doc(db, 'workshops', wid, 'todos', id), { ...data, updatedAt: Date.now() })); },
+    deleteTodo(id) { return track(deleteDoc(doc(db, 'workshops', wid, 'todos', id))); },
     /* ---------- Fahrzeugakte: akten/{vid} (Ersatzteile, Ölsorten), Notizen, Dateien ---------- */
     onAkte(vid, cb) {
       return onSnapshot(doc(db, 'workshops', wid, 'akten', vid), (s) => cb(s.exists() ? s.data() : {}), (err) => { console.error(err); cb({}); });

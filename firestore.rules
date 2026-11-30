@@ -272,6 +272,19 @@ service cloud.firestore {
 
       // Laufende Servicelisten (Live-Übersicht): jedes Gerät schreibt nur seine eigenen
       // (Kennung „<uid>_<Kategorie>“); lesen alle Mitglieder; löschen Ersteller oder Admins.
+      // To-Do-Liste der Werkstatt: alle dürfen eintragen, abhaken und ändern; löschen nur Ersteller oder SE/KÖ
+      match /todos/{tid} {
+        function validTodo() {
+          let d = request.resource.data;
+          return d.text is string && d.text.size() > 0 && d.text.size() < 5000 && d.done is bool
+            && d.get('code', '') is string && d.get('code', '').size() < 100;
+        }
+        allow read: if isMember(wid);
+        allow create: if isMember(wid) && request.resource.data.uid == request.auth.uid && validTodo();
+        allow update: if isMember(wid) && request.resource.data.uid == resource.data.uid && validTodo();
+        allow delete: if isAdmin(wid) || (isMember(wid) && resource.data.uid == request.auth.uid);
+      }
+
       match /laufend/{rid} {
         allow read: if isMember(wid);
         allow create, update: if isMember(wid) && request.resource.data.uid == request.auth.uid
