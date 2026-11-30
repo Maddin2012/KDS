@@ -2678,9 +2678,11 @@ function renderFleet() {
   if (S.selVeh && !list.some(v => v.id === S.selVeh)) S.selVeh = null;
   const edit = S.fleetEdit && amAdmin();
   if (!list.length) { $('fleet-list').innerHTML = '<div class="empty-note">Kein Fahrzeug zu dieser Auswahl.</div>'; return; }
-  const due = (v, f) => { const st = dueState(v[f]); return `<span class="due ${st}">${esc(fmtDay(v[f]) || '—')}</span>`; };
+  // kurzes Datum (TT.MM.JJ) spart Platz – das volle Datum steht im Tooltip
+  const sday = (iso) => { const s = fmtDay(iso); return s ? s.replace(/\.(\d{2})(\d{2})$/, '.$2') : ''; };
+  const due = (v, f) => { const st = dueState(v[f]); return v[f] ? `<span class="due ${st}" title="${esc(fmtDay(v[f]))}">${esc(sday(v[f]))}</span>` : '<span class="due">—</span>'; };
   const svc = (v) => { const nd = serviceDue(v.letzterService), st = dueState(nd);
-    return v.letzterService ? `<span class="due ${st}" title="nächster Service fällig ${esc(fmtDay(nd))}">${esc(fmtDay(v.letzterService))}</span>` : '—'; };
+    return v.letzterService ? `<span class="due ${st}" title="${esc(fmtDay(v.letzterService))} · nächster Service fällig ${esc(fmtDay(nd))}">${esc(sday(v.letzterService))}</span>` : '—'; };
   const hl = (k) => kind === k ? ' class="col-hl"' : '';
   // Bearbeitungsmodus (Stift): das ganze Blatt wird zu Eingabefeldern, Änderungen speichern sich selbst
   const val = (v, f) => (S.fePending[v.id] && S.fePending[v.id][f] !== undefined) ? S.fePending[v.id][f] : (v[f] || '');
@@ -2700,12 +2702,11 @@ function renderFleet() {
           <td data-l="Tacho fällig">${inp(v, 'tacho', 'date')}</td>
           <td data-l="Letzter Service">${inp(v, 'letzterService', 'date')}</td>` : `
           <td data-l="ID" class="mono"><b>${esc(v.code || '—')}</b></td>
-          <td data-l="Hersteller">${esc(v.hersteller || '—')}</td>
-          <td data-l="Fahrzeug"><b>${esc(v.typ || '—')}</b>${v._pending ? ' <span class="badge pend" title="Wird übertragen">⟳</span>' : ''}</td>
+          <td data-l="Fahrzeug"><b>${esc(v.typ || '—')}</b>${v._pending ? ' <span class="badge pend" title="Wird übertragen">⟳</span>' : ''}${v.hersteller ? `<small class="fz-her">${esc(v.hersteller)}</small>` : ''}</td>
           <td data-l="Kennzeichen" class="mono">${esc(v.kz || '—')}</td>
           <td data-l="Fahrer">${esc(v.fahrer || '—')}</td>
           <td data-l="FIN" class="mono fin"><span class="cp-cell">${esc(v.fin || '—')}${copyBtn(v.fin, 'FIN')}</span></td>
-          <td data-l="Werk-Nr." class="mono"><span class="cp-cell">${esc(v.werk || '—')}${copyBtn(v.werk, 'Werk-Nr.')}</span></td>
+          <td data-l="Werk-Nr." class="mono"><span class="cp-cell"><span class="wk">${esc(v.werk || '—').replace(/\//g, '/<wbr>')}</span>${copyBtn(v.werk, 'Werk-Nr.')}</span></td>
           <td data-l="Baujahr" class="mono">${esc(v.baujahr || '—')}</td>
           <td data-l="UVV fällig">${due(v, 'uvv')}</td>
           <td data-l="HU fällig">${due(v, 'hu')}</td>
@@ -2715,9 +2716,9 @@ function renderFleet() {
   $('fleet-list').innerHTML = `
     ${edit ? '<div class="fe-bar no-print">✎ <b>Bearbeitungsmodus</b> – Änderungen werden automatisch gespeichert. Zum Beenden den Stift erneut antippen.</div>' : ''}
     <div class="fleet-scroll"><table class="fleet-table${edit ? ' fe-mode' : ''}">
-      <thead><tr><th>ID</th><th>Hersteller</th><th>Fahrzeug</th><th>Kennzeichen</th><th>Fahrer</th><th>FIN</th><th>Werk-Nr.</th><th>Baujahr</th><th${hl('uvv')}>UVV</th><th${hl('hu')}>HU</th><th${hl('sp')}>SP</th><th${hl('tacho')}>Tacho</th><th${hl('service')}>Letzter Service</th></tr></thead>
+      <thead><tr><th>ID</th>${edit ? '<th>Hersteller</th>' : ''}<th>Fahrzeug</th><th>Kennzeichen</th><th>Fahrer</th><th>FIN</th><th>Werk-Nr.</th><th title="Baujahr">Bj.</th><th${hl('uvv')}>UVV</th><th${hl('hu')}>HU</th><th${hl('sp')}>SP</th><th${hl('tacho')}>Tacho</th><th${hl('service')} title="Letzter Service">Service</th></tr></thead>
       <tbody>${list.map((v, i) => `${!kind && (i === 0 || (list[i - 1].gruppe || '') !== (v.gruppe || '')) ? `
-        <tr class="grp-row"><td colspan="13">${esc(v.gruppe || 'Ohne Gruppe')} <small>${list.filter(x => (x.gruppe || '') === (v.gruppe || '')).length}</small></td></tr>` : ''}
+        <tr class="grp-row"><td colspan="${edit ? 13 : 12}">${esc(v.gruppe || 'Ohne Gruppe')} <small>${list.filter(x => (x.gruppe || '') === (v.gruppe || '')).length}</small></td></tr>` : ''}
         <tr class="fleet-row${S.selVeh === v.id ? ' sel' : ''}" data-vid="${esc(v.id)}" tabindex="0" aria-selected="${S.selVeh === v.id}">${cells(v)}
         </tr>`).join('')}
       </tbody>
