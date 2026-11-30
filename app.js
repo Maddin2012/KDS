@@ -1209,7 +1209,9 @@ function renderOrder() {
   if (!o) { S.view = 'orders'; render(); return; }
   const admin = amAdmin();
   const locked = orderLocked(o);
-  const vehLine = [o.kz, o.werk ? 'Werk-Nr. ' + o.werk : ''].filter(Boolean).join(' · ');
+  const ov = orderVehicle(o) || {};
+  const vehLine = [ov.hersteller, ov.gruppe].filter(Boolean).join(' · ');
+  const vInfo = (l, val, cp, cls = '') => `<div class="o-vi ${cls}"><label>${l}</label><span class="cp-cell"><b class="mono">${esc(val || '—')}</b>${cp ? copyBtn(val, l) : ''}</span></div>`;
   const created = o.created ? new Date(o.created).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '';
   const src = o.source ? S.protocols.find(p => p.id === o.source) : null;
   $('view-order').innerHTML = `
@@ -1242,6 +1244,9 @@ function renderOrder() {
         <div class="o-field"><label for="o-uw">Std. UW</label><input id="o-uw" data-f="uw" inputmode="decimal" value="${esc(o.uw)}" placeholder="0"></div>
         <div class="o-field"><label for="o-datum">Datum</label><input id="o-datum" data-f="datum" type="date" value="${esc(o.datum)}"></div>
       </div>
+      ${o.code || o.vehId || o.kz ? `<div class="o-vinfo">
+        ${vInfo('Kennzeichen', ov.kz || o.kz)}${vInfo('FIN', ov.fin, true, 'o-vi-fin')}${vInfo('Werk-Nr.', ov.werk || o.werk, true)}${vInfo('Baujahr', ov.baujahr)}${ov.fahrer ? vInfo('Fahrer', ov.fahrer, false, 'o-vi-txt') : ''}
+      </div>` : ''}
     </div>
 
     <div class="box">
@@ -1672,8 +1677,9 @@ async function buildOrderPdf(o) {
   const v = orderVehicle(o);
   head('Werkstattauftrag ' + o.nr, ORDER_STATUS[orderSt(o.status)] + (o.datum ? ' · ' + fmtDay(o.datum) : ''));
   table(null, [
-    ['Fahrzeug', [o.code, o.fahrzeug].filter(Boolean).join(' · ') || '—', 'Kennzeichen', o.kz || '—'],
-    ['Werk-Nr.', o.werk || '—', 'Km-Stand', o.km || '—'],
+    ['Fahrzeug', [o.code, o.fahrzeug].filter(Boolean).join(' · ') || '—', 'Kennzeichen', (v && v.kz) || o.kz || '—'],
+    ['FIN', (v && v.fin) || '—', 'Werk-Nr.', (v && v.werk) || o.werk || '—'],
+    ['Baujahr', (v && v.baujahr) || '—', 'Km-Stand', o.km || '—'],
     ['Std. OW', o.ow || '—', 'Std. UW', o.uw || '—'],
   ].concat(v && v.fahrer ? [['Fahrer', v.fahrer, 'Gruppe', v.gruppe || '—']] : []), { theme: 'plain', styles: { fontSize: 9.5, cellPadding: 1.2 },
     columnStyles: { 0: { textColor: grey, cellWidth: 26 }, 2: { textColor: grey, cellWidth: 26 } } });

@@ -1352,3 +1352,11 @@
   .ol-info { display:block; color:var(--muted); font-size:12.5px; margin-top:2px }
   .ofp-row { display:grid; grid-template-columns:1fr 1fr; gap:10px }
   .osp-free { margin:10px 0 0; font-size:14px; color:var(--muted) }
+  /* Fahrzeugdaten im Auftragskopf */
+  .o-vinfo { display:grid; grid-template-columns:1fr 1.6fr 1fr .8fr 1.4fr; gap:10px 16px; margin-top:12px; padding-top:10px; border-top:1px dashed var(--line) }
+  .o-vi { display:flex; flex-direction:column; gap:2px; min-width:0 }
+  .o-vi label { font-family:'Barlow Condensed',sans-serif; text-transform:uppercase; letter-spacing:.1em; font-size:11px; color:var(--steel); font-weight:700 }
+  .o-vi b.mono { font-family:'IBM Plex Mono',monospace; font-weight:500; font-size:14px; white-space:nowrap }
+  .o-vi.o-vi-txt b.mono { font-family:inherit; font-weight:600; white-space:normal }
+  @media (max-width:900px) { .o-vinfo { grid-template-columns:1fr 1fr } .o-vi-fin { grid-column:1 / -1 } }
+  @media print { .o-vinfo { grid-template-columns:1fr 1.6fr 1fr .8fr 1.4fr !important; margin-top:6px; padding-top:6px } }
