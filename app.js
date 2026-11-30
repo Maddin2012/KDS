@@ -2680,9 +2680,10 @@ function renderFleet() {
   if (!list.length) { $('fleet-list').innerHTML = '<div class="empty-note">Kein Fahrzeug zu dieser Auswahl.</div>'; return; }
   // kurzes Datum (TT.MM.JJ) spart Platz – das volle Datum steht im Tooltip
   const sday = (iso) => { const s = fmtDay(iso); return s ? s.replace(/\.(\d{2})(\d{2})$/, '.$2') : ''; };
-  const due = (v, f) => { const st = dueState(v[f]); return v[f] ? `<span class="due ${st}" title="${esc(fmtDay(v[f]))}">${esc(sday(v[f]))}</span>` : '<span class="due">—</span>'; };
+  const smon = (iso) => { const m = String(iso || '').match(/^(\d{2})(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] : ''; };   // MM/JJ
+  const due = (v, f) => { const st = dueState(v[f]); return v[f] ? `<span class="due ${st}" title="${esc(fmtDay(v[f]))}">${esc(f === 'tacho' ? sday(v[f]) : smon(v[f]))}</span>` : '<span class="due">—</span>'; };
   const svc = (v) => { const nd = serviceDue(v.letzterService), st = dueState(nd);
-    return v.letzterService ? `<span class="due ${st}" title="${esc(fmtDay(v.letzterService))} · nächster Service fällig ${esc(fmtDay(nd))}">${esc(sday(v.letzterService))}</span>` : '—'; };
+    return v.letzterService ? `<span class="due ${st}" title="${esc(fmtDay(v.letzterService))} · nächster Service fällig ${esc(fmtDay(nd))}">${esc(smon(v.letzterService))}</span>` : '—'; };
   const hl = (k) => kind === k ? ' class="col-hl"' : '';
   // Bearbeitungsmodus (Stift): das ganze Blatt wird zu Eingabefeldern, Änderungen speichern sich selbst
   const val = (v, f) => (S.fePending[v.id] && S.fePending[v.id][f] !== undefined) ? S.fePending[v.id][f] : (v[f] || '');
@@ -2706,7 +2707,7 @@ function renderFleet() {
           <td data-l="Kennzeichen" class="mono">${esc(v.kz || '—')}</td>
           <td data-l="Fahrer">${esc(v.fahrer || '—')}</td>
           <td data-l="FIN" class="mono fin"><span class="cp-cell">${esc(v.fin || '—')}${copyBtn(v.fin, 'FIN')}</span></td>
-          <td data-l="Werk-Nr." class="mono"><span class="cp-cell"><span class="wk">${esc(v.werk || '—').replace(/\//g, '/<wbr>')}</span>${copyBtn(v.werk, 'Werk-Nr.')}</span></td>
+          <td data-l="Werk-Nr." class="mono"><span class="cp-cell"><span class="wk">${esc(v.werk || '—')}</span>${copyBtn(v.werk, 'Werk-Nr.')}</span></td>
           <td data-l="Baujahr" class="mono">${esc(v.baujahr || '—')}</td>
           <td data-l="UVV fällig">${due(v, 'uvv')}</td>
           <td data-l="HU fällig">${due(v, 'hu')}</td>

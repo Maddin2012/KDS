@@ -1381,3 +1381,4 @@
   .fleet-table td[data-l="Fahrzeug"] { min-width:100px; max-width:170px }
   @media (pointer:fine) { .fleet-table .cp-btn { width:20px; height:20px; font-size:11px; border-radius:5px } .fleet-table .cp-cell { gap:4px } }
   @media (min-width:761px) { .fleet-table:not(.fe-mode) td, .fleet-table:not(.fe-mode) th { padding:7px 5px } .fleet-table:not(.fe-mode) td[data-l="Kennzeichen"] { font-size:12.5px } }
+  .fleet-table td .wk { white-space:nowrap }
