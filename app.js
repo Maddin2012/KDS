@@ -1245,7 +1245,7 @@ function renderOrder() {
         <div class="o-field"><label for="o-datum">Datum</label><input id="o-datum" data-f="datum" type="date" value="${esc(o.datum)}"></div>
       </div>
       ${o.code || o.vehId || o.kz ? `<div class="o-vinfo">
-        ${vInfo('Kennzeichen', ov.kz || o.kz)}${vInfo('FIN', ov.fin, true, 'o-vi-fin')}${vInfo('Werk-Nr.', ov.werk || o.werk, true)}${vInfo('Baujahr', ov.baujahr)}${ov.fahrer ? vInfo('Fahrer', ov.fahrer, false, 'o-vi-txt') : ''}
+        ${vInfo('Kennzeichen', ov.kz || o.kz)}${vInfo('FIN', ov.fin, true, 'o-vi-fin')}${vInfo('Werk-Nr.', ov.werk || o.werk, true)}${vInfo('Baujahr', ov.baujahr)}
       </div>` : ''}
     </div>
 
