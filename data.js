@@ -188,12 +188,12 @@ export function legacyFleet(store = browserStore) {
   const s = (v) => String(v == null ? '' : v).trim();
   return list.filter(v => v && s(v.id)).map(v => ({
     code: s(v.code), typ: s(v.id), werk: s(v.werk), kz: s(v.kz), baujahr: s(v.baujahr), fin: s(v.fin),
-    uvv: s(v.uvv), hu: s(v.hu), sp: s(v.sp), letzterService: s(v.letzterService)
+    uvv: s(v.uvv), hu: s(v.hu), sp: s(v.sp), tacho: s(v.tacho), letzterService: s(v.letzterService)
   }));
 }
 
 /* Felder eines Fahrzeugs (Fuhrpark) */
-export const VEHICLE_FIELDS = ['gruppe', 'code', 'hersteller', 'typ', 'kz', 'fahrer', 'fin', 'werk', 'baujahr', 'uvv', 'hu', 'sp', 'letzterService'];
+export const VEHICLE_FIELDS = ['gruppe', 'code', 'hersteller', 'typ', 'kz', 'fahrer', 'fin', 'werk', 'baujahr', 'uvv', 'hu', 'sp', 'tacho', 'letzterService'];
 /* Fahrzeuggruppen in der Reihenfolge der Excel-Fahrzeugliste; weitere Gruppen folgen alphabetisch */
 export const FLEET_GROUPS = ['Krane', 'Ladekrane', 'Zugmaschinen', 'BF3', 'Auflieger', 'PKW', 'Stapler'];
 

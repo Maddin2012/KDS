@@ -2605,7 +2605,7 @@ function dueState(iso) {
   const days = Math.round((d - today) / 86400000);
   return days < 0 ? 'over' : days <= 30 ? 'soon' : 'ok';
 }
-const DUE_FIELDS = [['uvv', 'UVV'], ['hu', 'HU'], ['sp', 'SP']];
+const DUE_FIELDS = [['uvv', 'UVV'], ['hu', 'HU'], ['sp', 'SP'], ['tacho', 'Tacho']];
 /* Service: fällig 12 Monate nach dem letzten Service (gelb ab 30 Tage vorher) */
 const SERVICE_MONTHS = 12;
 function serviceDue(iso) {
@@ -2619,9 +2619,9 @@ const dueDateOf = (v, kind) => kind === 'service' ? serviceDue(v.letzterService)
 function renderFleet() {
   const q = $('fleet-search').value.trim().toLowerCase();
   const kind = $('fleet-kind').value, state = $('fleet-state').value;
-  const KIND_LABEL = { sp: 'SP', hu: 'HU', uvv: 'UVV', service: 'Service' };
+  const KIND_LABEL = { sp: 'SP', hu: 'HU', uvv: 'UVV', tacho: 'Tachoprüfung', service: 'Service' };
   // ohne gewählte Prüfung gilt der Zustand für irgendeine der Prüfungen
-  const kinds = kind ? [kind] : ['uvv', 'hu', 'sp', 'service'];
+  const kinds = kind ? [kind] : ['uvv', 'hu', 'sp', 'tacho', 'service'];
   const stateOk = (v) => {
     if (!state) return true;
     const sts = kinds.map(k => dueState(dueDateOf(v, k)));
@@ -2686,6 +2686,7 @@ function renderFleet() {
           <td data-l="UVV fällig">${inp(v, 'uvv', 'date')}</td>
           <td data-l="HU fällig">${inp(v, 'hu', 'date')}</td>
           <td data-l="SP fällig">${inp(v, 'sp', 'date')}</td>
+          <td data-l="Tacho fällig">${inp(v, 'tacho', 'date')}</td>
           <td data-l="Letzter Service">${inp(v, 'letzterService', 'date')}</td>` : `
           <td data-l="ID" class="mono"><b>${esc(v.code || '—')}</b></td>
           <td data-l="Hersteller">${esc(v.hersteller || '—')}</td>
@@ -2698,13 +2699,14 @@ function renderFleet() {
           <td data-l="UVV fällig">${due(v, 'uvv')}</td>
           <td data-l="HU fällig">${due(v, 'hu')}</td>
           <td data-l="SP fällig">${due(v, 'sp')}</td>
+          <td data-l="Tacho fällig">${due(v, 'tacho')}</td>
           <td data-l="Letzter Service">${svc(v)}</td>`;
   $('fleet-list').innerHTML = `
     ${edit ? '<div class="fe-bar no-print">✎ <b>Bearbeitungsmodus</b> – Änderungen werden automatisch gespeichert. Zum Beenden den Stift erneut antippen.</div>' : ''}
     <div class="fleet-scroll"><table class="fleet-table${edit ? ' fe-mode' : ''}">
-      <thead><tr><th>ID</th><th>Hersteller</th><th>Fahrzeug</th><th>Kennzeichen</th><th>Fahrer</th><th>FIN</th><th>Werk-Nr.</th><th>Baujahr</th><th${hl('uvv')}>UVV</th><th${hl('hu')}>HU</th><th${hl('sp')}>SP</th><th${hl('service')}>Letzter Service</th></tr></thead>
+      <thead><tr><th>ID</th><th>Hersteller</th><th>Fahrzeug</th><th>Kennzeichen</th><th>Fahrer</th><th>FIN</th><th>Werk-Nr.</th><th>Baujahr</th><th${hl('uvv')}>UVV</th><th${hl('hu')}>HU</th><th${hl('sp')}>SP</th><th${hl('tacho')}>Tacho</th><th${hl('service')}>Letzter Service</th></tr></thead>
       <tbody>${list.map((v, i) => `${!kind && (i === 0 || (list[i - 1].gruppe || '') !== (v.gruppe || '')) ? `
-        <tr class="grp-row"><td colspan="12">${esc(v.gruppe || 'Ohne Gruppe')} <small>${list.filter(x => (x.gruppe || '') === (v.gruppe || '')).length}</small></td></tr>` : ''}
+        <tr class="grp-row"><td colspan="13">${esc(v.gruppe || 'Ohne Gruppe')} <small>${list.filter(x => (x.gruppe || '') === (v.gruppe || '')).length}</small></td></tr>` : ''}
         <tr class="fleet-row${S.selVeh === v.id ? ' sel' : ''}" data-vid="${esc(v.id)}" tabindex="0" aria-selected="${S.selVeh === v.id}">${cells(v)}
         </tr>`).join('')}
       </tbody>
@@ -2788,7 +2790,7 @@ function renderAkte() {
         <span class="proto-meta">${esc([v.gruppe, v.kz].filter(Boolean).join(' · '))}</span></div></div>
       <div class="ak-grid">
         ${fld('Kennzeichen', v.kz, 'mono')}${fld('Fahrer', v.fahrer)}${fldCp('FIN', v.fin, 'ak-fin')}${fldCp('Werk-Nr.', v.werk)}${fld('Baujahr', v.baujahr, 'mono')}
-        ${due('UVV fällig', v.uvv)}${due('HU fällig', v.hu)}${due('SP fällig', v.sp)}
+        ${due('UVV fällig', v.uvv)}${due('HU fällig', v.hu)}${due('SP fällig', v.sp)}${due('Tacho fällig', v.tacho)}
         <div class="ak-f"><label>Letzter Service</label><span class="due ${dueState(serviceDue(v.letzterService))}">${esc(fmtDay(v.letzterService) || '—')}</span></div>
       </div>
     </div>
@@ -2997,6 +2999,7 @@ function openVehicle(id) {
         ${field('uvv', 'UVV fällig am', 'date')}
         ${field('hu', 'HU fällig am', 'date')}
         ${field('sp', 'SP fällig am', 'date')}
+        ${field('tacho', 'Tachoprüfung fällig am', 'date')}
         ${field('letzterService', 'Letzter Service', 'date')}
       </div>
       ${v.letzterServiceVon ? `<p style="font-size:12px;margin-top:-4px">Letzter Service eingetragen von ${esc(monteurLabel(v.letzterServiceVon))}.</p>` : ''}
@@ -3826,7 +3829,7 @@ function openSettings() {
       const list = ctx.fleet.map(v => {
         const d = {}; VEHICLE_FIELDS.forEach(f => { d[f] = v[f] || ''; });
         const o = keep && S.vehicles.find(x => x.code && x.code === v.code);
-        if (o) { ['uvv', 'hu', 'sp', 'letzterService', 'letzterServiceVon'].forEach(f => { if (o[f]) d[f] = o[f]; }); }
+        if (o) { ['uvv', 'hu', 'sp', 'tacho', 'letzterService', 'letzterServiceVon'].forEach(f => { if (o[f]) d[f] = o[f]; }); }
         return d;
       });
       btn.disabled = true; err.textContent = 'Wird ersetzt …';
