@@ -355,3 +355,39 @@ export function parseArticleSpeech(text, { orte = [], kats = [] } = {}) {
   if (out.lieferant) out.lieferant = out.lieferant.charAt(0).toUpperCase() + out.lieferant.slice(1);
   return out;
 }
+
+/* Prüftermine aus Excel (Spalten ID, Kennzeichen, TÜV/HU, SP, Tacho) – rows mit raw-Werten.
+   Liefert [{ code, kz, typ, hersteller, hu, sp, tacho, note }] mit Datumsangaben als JJJJ-MM-TT. */
+export function parseDueRows(rows) {
+  const txt = (v) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim();
+  const pad = (n) => String(n).padStart(2, '0');
+  const iso = (v) => {
+    if (v == null || v === '') return '';
+    if (typeof v === 'number' && v > 20000 && v < 80000) {          // Excel-Seriennummer
+      const d = new Date(Math.round((v - 25569) * 864e5)); return d.getUTCFullYear() + '-' + pad(d.getUTCMonth() + 1) + '-' + pad(d.getUTCDate());
+    }
+    if (v instanceof Date && !isNaN(v)) return v.getFullYear() + '-' + pad(v.getMonth() + 1) + '-' + pad(v.getDate());
+    const s = txt(v); let m;
+    if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))) return m[1] + '-' + pad(m[2]) + '-' + pad(m[3]);
+    if ((m = s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/))) return (m[3].length === 2 ? '20' + m[3] : m[3]) + '-' + pad(m[2]) + '-' + pad(m[1]);
+    if ((m = s.match(/^(\d{1,2})[./](\d{2,4})$/))) return (m[2].length === 2 ? '20' + m[2] : m[2]) + '-' + pad(m[1]) + '-01';
+    return '';
+  };
+  let col = null; const out = [];
+  for (const raw of rows) {
+    const r = raw || [];
+    if (!col) {
+      const h = r.map(c => txt(c).toLowerCase());
+      const idc = h.findIndex(c => /^id/.test(c)), huc = h.findIndex(c => /^(t[üu]v|hu)\b/.test(c));
+      if (idc >= 0 && huc >= 0) col = { id: idc, hu: huc, sp: h.findIndex(c => /^sp\b/.test(c)), tacho: h.findIndex(c => /tacho/.test(c)),
+        kz: h.findIndex(c => /kennzeichen/.test(c)), typ: h.findIndex(c => /^fahrzeug/.test(c)), hersteller: h.findIndex(c => /hersteller/.test(c)),
+        note: h.findIndex(c => /^rep/.test(c)) };
+      continue;
+    }
+    const code = txt(r[col.id]).replace(/^#\s*/, '').replace(/\s+/g, '');
+    if (!r.some(c => txt(c))) continue;
+    const g = (k) => col[k] >= 0 ? r[col[k]] : '';
+    out.push({ code: /^\d{1,5}$/.test(code) ? code : '', skip: !/^\d{1,5}$/.test(code), kz: txt(g('kz')), typ: txt(g('typ')), hersteller: txt(g('hersteller')), hu: iso(g('hu')), sp: iso(g('sp')), tacho: iso(g('tacho')), note: /^rep\.?$/i.test(txt(g('note'))) ? '' : txt(g('note')) });
+  }
+  return out;
+}

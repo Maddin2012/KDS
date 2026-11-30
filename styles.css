@@ -1360,3 +1360,14 @@
   .o-vi.o-vi-txt b.mono { font-family:inherit; font-weight:600; white-space:normal }
   @media (max-width:900px) { .o-vinfo { grid-template-columns:1fr 1fr } .o-vi-fin { grid-column:1 / -1 } }
   @media print { .o-vinfo { grid-template-columns:1fr 1.6fr 1fr 1fr !important; margin-top:6px; padding-top:6px } }
+  /* Prüftermine-Import */
+  .dx-sum { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 10px }
+  .dx-scroll { max-height:46vh; overflow:auto; border:1px solid var(--line); border-radius:8px; margin-bottom:10px }
+  .dx-table { margin:0 } .dx-table th { position:sticky; top:0; background:var(--surface); z-index:1 }
+  .dx-table td { font-size:13px; padding:6px 8px; vertical-align:top } .dx-table td.mono { white-space:nowrap }
+  .dx-new { color:var(--done); font-weight:700 } .dx-same { color:var(--muted) }
+  .dx-old { display:block; font-size:11px; color:var(--muted); font-family:inherit }
+  .dx-miss { font-size:13px; margin-bottom:10px } .dx-miss summary { cursor:pointer; font-weight:600; color:#b42318 } .dx-miss ul { margin:6px 0 0; padding-left:18px }
+  .dx-note { font-size:12.5px; color:var(--muted) }
+  @media (max-width:700px) { .dx-table thead { display:table-header-group } .dx-table tr { display:table-row } .dx-table td, .dx-table th { display:table-cell; width:auto } }
+  .setup-card:has(.dx-table) { max-width:760px; width:calc(100% - 24px) }

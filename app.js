@@ -6,7 +6,7 @@
 import {
   CATEGORIES, MONTEURE, ADMINS, isAdmin, monteurLabel, defaultTemplate, newId, todayIso,
   emptyDraft, migrateOldData, storeFromMap, TEXT_FIX_VERSION, fixTemplateTexts,
-  legacyFleet, VEHICLE_FIELDS, vehicleLabel, FLEET_GROUPS, parseFleetRows, parseArticleSpeech
+  legacyFleet, VEHICLE_FIELDS, vehicleLabel, FLEET_GROUPS, parseFleetRows, parseDueRows, parseArticleSpeech
 } from './data.js';
 import { createLocalStore } from './store-local.js';
 
@@ -1929,6 +1929,17 @@ function renderStats() {
         : `<p class="proto-meta">Im Jahr ${year} gibt es noch keine Aufträge.</p>`}</div>`;
 }
 
+/* Prüftermine aus Excel den Fahrzeugen zuordnen: über die ID, sonst eindeutig über das Kennzeichen */
+function matchDueRows(list) {
+  const nkz = (s) => String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+  return list.map(x => {
+    let v = x.code ? S.vehicles.find(o => o.code === x.code) || S.vehicles.find(o => /^\d+$/.test(o.code || '') && +o.code === +x.code) : null, by = v ? 'ID' : '';
+    if (!v && x.kz) { const c = S.vehicles.filter(o => nkz(o.kz) && nkz(o.kz) === nkz(x.kz)); if (c.length === 1) { v = c[0]; by = 'Kennzeichen'; } }
+    if (!v) return { ...x, v: null, ch: [] };
+    return { ...x, v, by, kzDiff: by === 'ID' && x.kz && v.kz && nkz(x.kz) !== nkz(v.kz), ch: ['hu', 'sp', 'tacho'].filter(k => x[k] && x[k] !== (v[k] || '')) };
+  });
+}
+
 /* Kopier-Knopf (FIN, Werk-Nr.) */
 const copyBtn = (val, label) => val ? `<button type="button" class="cp-btn no-print" data-act="copy-val" data-v="${esc(val)}" data-l="${esc(label)}" title="${esc(label)} kopieren" aria-label="${esc(label)} kopieren">⧉</button>` : '';
 async function copyText(txt) {
@@ -3606,6 +3617,37 @@ function openSettings() {
           <div class="setup-err" id="set-err"></div>
         </form>${back}`;
     }
+    if (screen === 'duexls') {
+      const M = ctx.match, fd = (d) => d ? fmtDay(d) : '—';
+      const hit = M ? M.filter(x => x.v) : [], chg = hit.filter(x => x.ch.length), miss = M ? M.filter(x => !x.v) : [];
+      const nT = chg.reduce((s, x) => s + x.ch.length, 0), over = chg.reduce((s, x) => s + x.ch.filter(k => x.v[k]).length, 0);
+      const cell = (x, k) => !x[k] ? `<td class="mono dx-same">${esc(fd(x.v[k]))}</td>` : x.ch.includes(k)
+        ? `<td class="mono"><span class="dx-new">${esc(fd(x[k]))}</span>${x.v[k] ? `<small class="dx-old">vorher ${esc(fd(x.v[k]))}</small>` : ''}</td>` : `<td class="mono dx-same">${esc(fd(x[k]))}</td>`;
+      return `<h3>Prüftermine aus Excel eintragen</h3>
+        <p>Excel-Liste mit den Spalten <b>ID, Kennzeichen, TÜV (bzw. HU), SP, Tacho</b> auswählen. Die Fahrzeuge werden über die <b>ID</b> zugeordnet
+        (sonst über das Kennzeichen). TÜV wird als <b>HU</b> eingetragen. Leere Zellen löschen keine vorhandenen Termine.</p>
+        <form id="set-form" novalidate>
+          <div class="field"><label for="dx-file">${ctx.fileName ? 'Andere Datei wählen' : 'Excel-Datei'}</label>
+            <input id="dx-file" type="file" accept=".xls,.xlsx,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></div>
+          ${ctx.loading ? '<p>Datei wird gelesen …</p>' : ''}
+          ${ctx.err ? `<div class="setup-err">${esc(ctx.err)}</div>` : ''}
+          ${M ? `
+            <div class="dx-sum">
+              <span class="badge ok">${hit.length} von ${M.length} Zeilen zugeordnet</span>
+              <span class="badge pend">${chg.length} Fahrzeuge · ${nT} Termine neu/geändert${over ? ` (${over} überschrieben)` : ''}</span>
+              ${miss.length ? `<span class="badge bad">${miss.length} nicht gefunden</span>` : ''}
+            </div>
+            ${chg.length ? `<div class="dx-scroll"><table class="service-table dx-table"><thead><tr><th>Fahrzeug</th><th>HU</th><th>SP</th><th>Tacho</th></tr></thead>
+              <tbody>${chg.map(x => `<tr><td><b>${esc(x.v.code || '')}</b> ${esc(x.v.typ || '')}${x.by === 'Kennzeichen' ? '<small class="dx-old">über Kennzeichen</small>' : ''}${x.kzDiff ? `<small class="dx-old">Kennzeichen Liste: ${esc(x.kz)} · Fuhrpark: ${esc(x.v.kz || '—')}</small>` : ''}</td>
+                ${cell(x, 'hu')}${cell(x, 'sp')}${cell(x, 'tacho')}</tr>`).join('')}</tbody></table></div>` : '<p>Alle Termine stimmen schon – nichts zu ändern.</p>'}
+            ${miss.length ? `<details class="dx-miss"><summary>${miss.length} Zeilen ohne passendes Fahrzeug (werden übersprungen)</summary>
+              <ul>${miss.map(x => `<li><b>${esc(x.code ? '#' + x.code : 'ohne ID')}</b> ${esc([x.hersteller, x.typ, x.kz].filter(Boolean).join(' · '))}</li>`).join('')}</ul></details>` : ''}
+            ${M.some(x => x.note) ? `<p class="dx-note">Hinweise aus der Liste (werden nicht übernommen): ${M.filter(x => x.note).map(x => `<b>#${esc(x.code)}</b> ${esc(x.note)}`).join(' · ')}</p>` : ''}
+            ${chg.length ? `<button class="btn-big" type="submit">${chg.length} Fahrzeuge aktualisieren</button>` : ''}` : ''}
+          <div class="setup-err" id="set-err"></div>
+        </form>
+        <div class="setup-back"><button class="link-btn" data-s="main" type="button">← Zurück</button></div>`;
+    }
     if (screen === 'fleetxls') {
       const L = ctx.fleet, by = {};
       (L || []).forEach(v => { by[v.gruppe || 'Ohne Gruppe'] = (by[v.gruppe || 'Ohne Gruppe'] || 0) + 1; });
@@ -3709,6 +3751,7 @@ function openSettings() {
         <h4>Daten</h4>
         <div class="set-list">
           <button class="set-btn" type="button" data-s="fleetxls">Fuhrpark aus Excel ersetzen <small>Fahrzeugliste .xls / .xlsx</small></button>
+          <button class="set-btn" type="button" data-s="duexls">Prüftermine aus Excel eintragen <small>TÜV/HU, SP, Tacho je Fahrzeug</small></button>
           <button class="set-btn" type="button" data-s="stats">📊 Statistik Aufträge <small>Woche, Monat, Jahr, je Fahrzeug</small></button>
           <button class="set-btn" type="button" data-s="lstats">📦 Statistik Lager <small>Verbrauch, Wareneingang, Lagerwert</small></button>
           <button class="set-btn" type="button" data-s="import">Daten aus alter Version übernehmen <small>KDS-Altdaten.json</small></button>
@@ -3726,6 +3769,20 @@ function openSettings() {
   draw();
 
   ov.onchange = async (e) => {
+    if (e.target.id === 'dx-file' && e.target.files.length) {
+      const file = e.target.files[0];
+      ctx = { fileName: file.name, loading: true }; draw();
+      try {
+        if (file.size > 10 * 1024 * 1024) throw new Error('Die Datei ist zu groß.');
+        const XLSX = await loadXLSX();
+        const wb = XLSX.read(new Uint8Array(await file.arrayBuffer()), { type: 'array' });
+        let list = [];
+        for (const n of wb.SheetNames) { list = parseDueRows(XLSX.utils.sheet_to_json(wb.Sheets[n], { header: 1, raw: true, defval: '' })); if (list.length) break; }
+        if (!list.length) throw new Error('Keine Tabelle mit den Spalten „ID“ und „TÜV“ bzw. „HU“ gefunden.');
+        ctx = { fileName: file.name, match: matchDueRows(list) };
+      } catch (ex) { ctx = { fileName: file.name, err: ex.message || 'Die Datei konnte nicht gelesen werden.' }; }
+      draw(); return;
+    }
     if (e.target.id === 'fx-file' && e.target.files.length) {
       const file = e.target.files[0];
       ctx = { fileName: file.name, loading: true }; draw();
@@ -3820,6 +3877,28 @@ function openSettings() {
   ov.onsubmit = async (e) => {
     e.preventDefault();
     if (screen === 'import') { await doImport(); return; }
+    if (screen === 'duexls') {
+      const err = $('set-err'), btn = ov.querySelector('#set-form button[type="submit"]');
+      if (!amAdmin()) { err.textContent = 'Bitte zuerst als Admin anmelden.'; return; }
+      const chg = (ctx.match || []).filter(x => x.v && x.ch.length); if (!chg.length) return;
+      if (S.store.mode === 'cloud' && !navigator.onLine) { err.textContent = 'Dafür wird Internet gebraucht.'; return; }
+      if (!(await confirmModal(`Prüftermine bei ${chg.length} Fahrzeugen eintragen?`, 'Eintragen', false))) return;
+      btn.disabled = true; let done = 0, failed = 0;
+      for (let i = 0; i < chg.length; i += 20) {
+        await Promise.all(chg.slice(i, i + 20).map(async (x) => {
+          const v = S.vehicles.find(o => o.id === x.v.id) || x.v, data = {};
+          VEHICLE_FIELDS.forEach(f => { data[f] = v[f] || ''; });
+          x.ch.forEach(k => { data[k] = x[k]; });
+          if (v.letzterServiceVon) data.letzterServiceVon = v.letzterServiceVon;
+          try { await S.store.saveVehicleNow(v.id, data, S.me); done++; } catch (ex) { failed++; if (ex && ex.code === 'permission-denied') throw ex; }
+        })).catch(() => {});
+        err.textContent = `Wird eingetragen … ${done} / ${chg.length}`;
+      }
+      if (failed) { btn.disabled = false; err.textContent = `${done} eingetragen, ${failed} fehlgeschlagen – bitte nochmal versuchen.`; ctx.match = matchDueRows(ctx.match); draw(); return; }
+      close(); showToast(`Prüftermine bei ${done} Fahrzeugen eingetragen`);
+      if (S.view === 'fleet') renderFleet();
+      return;
+    }
     if (screen === 'fleetxls') {
       const err = $('set-err'), btn = ov.querySelector('#set-form button[type="submit"]');
       if (!amAdmin()) { err.textContent = 'Bitte zuerst als Admin anmelden.'; return; }

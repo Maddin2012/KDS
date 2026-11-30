@@ -114,6 +114,8 @@ geschafft, Stunden, Summe je Gruppe) – Fahrzeug antippen öffnet die Fahrzeuga
 
 **Teile ohne Lager im Auftrag.** Im Auftrag unter *Material & Ersatzteile* → **„+ Teil ohne Lager“** (oder im Lager-Fenster „Frei eintragen“): Bezeichnung, Teile-Nr., Menge, Einheit, Lieferant/Bemerkung und optional die Position. Es wird nichts im Lager gebucht; das Teil steht mit „ohne Lager“ in der Liste, bei der Position unter „Material / Teile“ und im PDF. ✎ bearbeiten, ✕ entfernen.
 
+**Prüftermine aus Excel (nur SE/KÖ).** ⚙ Einstellungen → *Daten* → **„Prüftermine aus Excel eintragen“**: Liste mit den Spalten ID, Kennzeichen, TÜV (= HU), SP, Tacho wählen. Zuordnung über die ID (sonst eindeutig über das Kennzeichen). Vorschau zeigt neue/geänderte Termine (mit altem Wert), nicht gefundene Zeilen und Hinweise; leere Zellen löschen keine Termine. Erst „… Fahrzeuge aktualisieren“ schreibt die Daten.
+
 **FIN / Werk-Nr. kopieren.** Im Fuhrpark und in der Fahrzeugakte steht neben FIN und Werk-Nr. je ein Knopf ⧉, der den Wert in die Zwischenablage kopiert.
 
 **To-Do-Liste.** Seitenleiste → *Werkstatt* → **To-Do-Liste**: Fahrzeug-ID (optional, Vorschläge aus dem Fuhrpark – auch fremde Nummern gehen) und was zu tun ist eintragen (🎤 diktieren, Strg+Enter speichert). Ohne Fahrzeug landet der Punkt unter „Allgemein“. Die Liste ist nach Fahrzeugen gruppiert, aktualisiert sich live auf allen Geräten; jeder kann abhaken (mit Name und Zeit) und bearbeiten, löschen nur der Ersteller oder SE/KÖ. Filter Offen/Erledigt/Alle und Suche. In der Fahrzeugakte erscheinen die offenen To-Dos des Fahrzeugs oben als Hinweis.
