@@ -37,6 +37,7 @@ const S = {
   selVeh: null,             // im Fuhrpark markiertes Fahrzeug
   ordersFilter: '',
   openVehId: null,          // geöffnete Fahrzeugakte
+  fleetMarked: new Set(),   // im Fuhrpark markierte Fahrzeuge (zum Drucken)
   todos: [], todoFilter: 'offen', todoQ: '', todoEditId: null,
   running: [],              // laufende Servicelisten aller Geräte (Live-Übersicht)
   liveId: null,             // in der Live-Ansicht geöffnete fremde Liste
@@ -1848,6 +1849,7 @@ function isoWeek(d) {
   return { y, w };
 }
 const weekStart = (d) => { const x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return x; };
+const MONATE_LANG = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const MONATE = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 /* Säulendiagramm (eine Reihe) als SVG – Werte stehen über den Säulen, Hover zeigt Details */
 function barChart(items, { label = 'Aufträge', highlight = -1, fmt = (v) => String(v) } = {}) {
@@ -2452,7 +2454,7 @@ function addOrderRow() {
   all[all.length - 1].focus();
 }
 // Fuhrpark: Doppelklick bzw. Enter auf einer Zeile öffnet das Fahrzeug direkt
-document.addEventListener('dblclick', (e) => { if (e.target.closest && e.target.closest('.fe-in, .cp-btn')) return; const r = e.target.closest && e.target.closest('#fleet-list .fleet-row'); if (r) { S.selVeh = r.dataset.vid; openAkte(r.dataset.vid); } });
+document.addEventListener('dblclick', (e) => { if (e.target.closest && e.target.closest('.fe-in, .cp-btn, .fm-c')) return; const r = e.target.closest && e.target.closest('#fleet-list .fleet-row'); if (r) { S.selVeh = r.dataset.vid; openAkte(r.dataset.vid); } });
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target.matches && e.target.matches('#fleet-list .fe-in')) { e.target.blur(); return; }
   if (e.key === 'Enter' && e.target.matches && e.target.matches('#fleet-list .fleet-row')) { S.selVeh = e.target.dataset.vid; openAkte(e.target.dataset.vid); }
@@ -2702,6 +2704,7 @@ function renderFleet() {
           <td data-l="SP fällig">${inp(v, 'sp', 'date')}</td>
           <td data-l="Tacho fällig">${inp(v, 'tacho', 'date')}</td>
           <td data-l="Letzter Service">${inp(v, 'letzterService', 'date')}</td>` : `
+          <td class="fm-c no-print"><input type="checkbox" class="fm-chk" data-vid="${esc(v.id)}" ${S.fleetMarked.has(v.id) ? 'checked' : ''} aria-label="Markieren"></td>
           <td data-l="ID" class="mono"><b>${esc(v.code || '—')}</b></td>
           <td data-l="Fahrzeug"><b>${esc(v.typ || '—')}</b>${v._pending ? ' <span class="badge pend" title="Wird übertragen">⟳</span>' : ''}${v.hersteller ? `<small class="fz-her">${esc(v.hersteller)}</small>` : ''}</td>
           <td data-l="Kennzeichen" class="mono">${esc(v.kz || '—')}</td>
@@ -2714,13 +2717,27 @@ function renderFleet() {
           <td data-l="SP fällig">${due(v, 'sp')}</td>
           <td data-l="Tacho fällig">${due(v, 'tacho')}</td>
           <td data-l="Letzter Service">${svc(v)}</td>`;
+  // Markieren & Drucken: Leiste mit Anzahl, Schnellauswahl nach Fälligkeitsmonat
+  S.fleetMarked.forEach(id => { if (!S.vehicles.some(v => v.id === id)) S.fleetMarked.delete(id); });
+  const nMark = S.fleetMarked.size;
+  const months = kind ? [...new Set(list.map(v => dueDateOf(v, kind).slice(0, 7)).filter(Boolean))].sort() : [];
+  const mLabel = (ym) => MONATE_LANG[+ym.slice(5) - 1] + ' ' + ym.slice(0, 4);
+  const markBar = edit ? '' : `<div class="fm-bar no-print${nMark ? ' on' : ''}">
+      <span class="fm-n">${nMark ? `<b>${nMark}</b> markiert` : 'Fahrzeuge zum Drucken mit ☐ markieren'}</span>
+      ${kind ? `<select id="fm-month" aria-label="Nach Monat markieren"><option value="">${esc(KIND_LABEL[kind])} fällig im … markieren</option>
+        ${list.some(v => dueState(dueDateOf(v, kind)) === 'over') ? '<option value="over">alle überfälligen</option>' : ''}
+        ${months.map(m => `<option value="${m}">${mLabel(m)} (${list.filter(v => dueDateOf(v, kind).startsWith(m)).length})</option>`).join('')}</select>` : '<span class="fm-hint">Tipp: oben eine Prüfung wählen, dann nach Monat markieren</span>'}
+      ${nMark ? `<button class="btn-sec" data-act="fleet-print-marked" type="button">🖨 Markierte drucken</button><button class="btn-sec" data-act="fleet-unmark" type="button">Auswahl aufheben</button>` : ''}
+    </div>`;
+  const pTitle = `Fuhrpark${kind ? ' – ' + KIND_LABEL[kind] : ''} · ${nMark} Fahrzeug${nMark === 1 ? '' : 'e'} · Stand ${new Date().toLocaleDateString('de-DE')}`;
   $('fleet-list').innerHTML = `
+    ${markBar}<h2 class="fm-ptitle">${esc(pTitle)}</h2>
     ${edit ? '<div class="fe-bar no-print">✎ <b>Bearbeitungsmodus</b> – Änderungen werden automatisch gespeichert. Zum Beenden den Stift erneut antippen.</div>' : ''}
     <div class="fleet-scroll"><table class="fleet-table${edit ? ' fe-mode' : ''}">
-      <thead><tr><th>ID</th>${edit ? '<th>Hersteller</th>' : ''}<th>Fahrzeug</th><th>Kennzeichen</th><th>Fahrer</th><th>FIN</th><th>Werk-Nr.</th><th title="Baujahr">Bj.</th><th${hl('uvv')}>UVV</th><th${hl('hu')}>HU</th><th${hl('sp')}>SP</th><th${hl('tacho')}>Tacho</th><th${hl('service')} title="Letzter Service">Service</th></tr></thead>
+      <thead><tr>${edit ? '' : `<th class="fm-c no-print"><input type="checkbox" id="fm-all" ${list.length && list.every(v => S.fleetMarked.has(v.id)) ? 'checked' : ''} aria-label="Alle angezeigten markieren" title="Alle angezeigten markieren"></th>`}<th>ID</th>${edit ? '<th>Hersteller</th>' : ''}<th>Fahrzeug</th><th>Kennzeichen</th><th>Fahrer</th><th>FIN</th><th>Werk-Nr.</th><th title="Baujahr">Bj.</th><th${hl('uvv')}>UVV</th><th${hl('hu')}>HU</th><th${hl('sp')}>SP</th><th${hl('tacho')}>Tacho</th><th${hl('service')} title="Letzter Service">Service</th></tr></thead>
       <tbody>${list.map((v, i) => `${!kind && (i === 0 || (list[i - 1].gruppe || '') !== (v.gruppe || '')) ? `
-        <tr class="grp-row"><td colspan="${edit ? 13 : 12}">${esc(v.gruppe || 'Ohne Gruppe')} <small>${list.filter(x => (x.gruppe || '') === (v.gruppe || '')).length}</small></td></tr>` : ''}
-        <tr class="fleet-row${S.selVeh === v.id ? ' sel' : ''}" data-vid="${esc(v.id)}" tabindex="0" aria-selected="${S.selVeh === v.id}">${cells(v)}
+        <tr class="grp-row${list.some(x => (x.gruppe || '') === (v.gruppe || '') && S.fleetMarked.has(x.id)) ? ' has-marked' : ''}"><td colspan="13">${esc(v.gruppe || 'Ohne Gruppe')} <small>${list.filter(x => (x.gruppe || '') === (v.gruppe || '')).length}</small></td></tr>` : ''}
+        <tr class="fleet-row${S.selVeh === v.id ? ' sel' : ''}${!edit && S.fleetMarked.has(v.id) ? ' marked' : ''}" data-vid="${esc(v.id)}" tabindex="0" aria-selected="${S.selVeh === v.id}">${cells(v)}
         </tr>`).join('')}
       </tbody>
     </table></div>
@@ -2978,6 +2995,18 @@ function saveFleetRow(vid) {
   S.store.saveVehicle(vid, data, S.me).catch((err) => { if (err && err.code === 'permission-denied') adminRejected(); });
 }
 function flushFleetEdit() { Object.keys(S.fePending).forEach(saveFleetRow); }
+function toggleFleetMark(id, on) {
+  if (on) S.fleetMarked.add(id); else S.fleetMarked.delete(id);
+}
+function printMarkedFleet() {
+  if (!S.fleetMarked.size) return;
+  document.body.classList.add('print-marked');
+  const done = () => { document.body.classList.remove('print-marked'); window.removeEventListener('afterprint', done); };
+  window.addEventListener('afterprint', done);
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  try { window.print(); } catch (e) { done(); showToast('Drucken wird von diesem Browser nicht unterstützt'); }
+  setTimeout(() => { if (!window.matchMedia('print').matches) done(); }, 1500);
+}
 function selectVehicle(id) {
   S.selVeh = S.selVeh === id ? null : id;
   document.querySelectorAll('#fleet-list .fleet-row').forEach(r => {
@@ -4369,6 +4398,8 @@ const actions = {
   'order-share': () => openOrderShare(),
   'lstats-reload': () => { S.lstats = null; renderLagerStats(); },
   'todo-add': () => addTodo(),
+  'fleet-print-marked': () => printMarkedFleet(),
+  'fleet-unmark': () => { S.fleetMarked.clear(); renderFleet(); },
   'copy-val': async (b) => { const ok = await copyText(b.dataset.v); showToast(ok ? `${b.dataset.l} kopiert: ${b.dataset.v}` : 'Kopieren nicht möglich');
     if (ok) { b.classList.add('ok'); b.textContent = '✓'; setTimeout(() => { b.classList.remove('ok'); b.textContent = '⧉'; }, 1400); } },
   'todo-toggle': (el) => { const t = S.todos.find(x => x.id === el.dataset.id); if (!t) return;
@@ -4510,6 +4541,7 @@ document.addEventListener('click', (e) => {
   }
   const orow = e.target.closest('.order-row');
   if (orow) { openOrder(orow.dataset.oid); return; }
+  if (e.target.closest('.fm-c')) { if (!e.target.matches('.fm-chk, #fm-all')) { const c = e.target.closest('.fm-c').querySelector('input'); if (c) c.click(); } return; }
   const vrow = e.target.closest('.fleet-row');
   if (vrow) { if (!e.target.closest('.fe-in')) selectVehicle(vrow.dataset.vid); return; }
   const row = e.target.closest('.arch-row');
@@ -4551,6 +4583,26 @@ $('fleet-list').addEventListener('input', (e) => { if (e.target.classList.contai
 $('fleet-list').addEventListener('change', (e) => { if (e.target.classList.contains('fe-in')) { onFleetInput(e.target); saveFleetRow(e.target.dataset.vid); } });
 $('fleet-list').addEventListener('focusout', (e) => { if (e.target.classList.contains('fe-in') && S.fePending[e.target.dataset.vid]) saveFleetRow(e.target.dataset.vid); });
 ['fleet-grp', 'fleet-kind', 'fleet-state'].forEach(id => $(id).addEventListener('change', renderFleet));
+/* Markieren: einzelne Kästchen (Umschalt-Klick markiert einen Bereich), „alle“, nach Monat */
+let fmLast = null;
+$('fleet-list').addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.matches('.fm-chk')) {
+    const boxes = [...document.querySelectorAll('#fleet-list .fm-chk')], i = boxes.indexOf(t);
+    if (fmShift && fmLast != null && boxes[fmLast]) { const [a, b] = [Math.min(i, fmLast), Math.max(i, fmLast)]; boxes.slice(a, b + 1).forEach(c => toggleFleetMark(c.dataset.vid, t.checked)); }
+    else toggleFleetMark(t.dataset.vid, t.checked);
+    fmLast = i; renderFleet(); return;
+  }
+  if (t.id === 'fm-all') { document.querySelectorAll('#fleet-list .fm-chk').forEach(c => toggleFleetMark(c.dataset.vid, t.checked)); renderFleet(); return; }
+  if (t.id === 'fm-month' && t.value) {
+    const kind = $('fleet-kind').value;
+    document.querySelectorAll('#fleet-list .fleet-row').forEach(r => { const v = S.vehicles.find(x => x.id === r.dataset.vid); if (!v) return;
+      const d = dueDateOf(v, kind); if (t.value === 'over' ? dueState(d) === 'over' : d.startsWith(t.value)) S.fleetMarked.add(v.id); });
+    renderFleet(); showToast(`${S.fleetMarked.size} Fahrzeuge markiert`);
+  }
+});
+let fmShift = false;
+document.addEventListener('mousedown', (e) => { fmShift = e.shiftKey; }, true);
 $('orders-search').addEventListener('input', renderOrders);
 $('stock-scan').addEventListener('click', scanInStock);
 ['stock-search', 'stock-kat'].forEach(id => $(id).addEventListener(id === 'stock-search' ? 'input' : 'change', renderStock));
