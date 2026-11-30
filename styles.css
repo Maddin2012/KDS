@@ -1343,3 +1343,6 @@
   .cp-btn:hover { border-color:var(--orange); color:var(--orange-dk) }
   .cp-btn.ok { border-color:var(--done); color:var(--done); font-weight:700 }
   @media (pointer:coarse) { .cp-btn { width:34px; height:34px; font-size:16px } }
+  /* FIN in der Fahrzeugakte immer einzeilig: Feld darf zwei Spalten breit sein */
+  .ak-f.ak-fin { grid-column:span 2 } .ak-f .cp-cell b.mono { white-space:nowrap; overflow-wrap:normal }
+  .fleet-table td.fin .cp-cell { white-space:nowrap }

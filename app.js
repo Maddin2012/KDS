@@ -2712,7 +2712,7 @@ function renderAkte() {
     lbh: S.akteFiles.filter(f => f.kind === 'lbh').length, notizen: S.akteNotes.length };
   const due = (label, iso) => { const st = dueState(iso); return `<div class="ak-f"><label>${label}</label><span class="due ${st}">${esc(fmtDay(iso) || '—')}</span></div>`; };
   const fld = (label, val, cls = '') => `<div class="ak-f"><label>${label}</label><b class="${cls}">${esc(val || '—')}</b></div>`;
-  const fldCp = (label, val) => `<div class="ak-f"><label>${label}</label><span class="cp-cell"><b class="mono">${esc(val || '—')}</b>${copyBtn(val, label)}</span></div>`;
+  const fldCp = (label, val, cls = '') => `<div class="ak-f ${cls}"><label>${label}</label><span class="cp-cell"><b class="mono">${esc(val || '—')}</b>${copyBtn(val, label)}</span></div>`;
   $('view-vehicle').innerHTML = `
     <div class="proto-banner no-print">
       <button class="btn-sec" data-act="back-fleet" type="button">← Fuhrpark</button>
@@ -2722,7 +2722,7 @@ function renderAkte() {
       <div class="ak-title"><span class="ak-id mono">${esc(v.code || '—')}</span><div><h3>${esc([v.hersteller, v.typ].filter(Boolean).join(' '))}</h3>
         <span class="proto-meta">${esc([v.gruppe, v.kz].filter(Boolean).join(' · '))}</span></div></div>
       <div class="ak-grid">
-        ${fld('Kennzeichen', v.kz, 'mono')}${fld('Fahrer', v.fahrer)}${fldCp('FIN', v.fin)}${fldCp('Werk-Nr.', v.werk)}${fld('Baujahr', v.baujahr, 'mono')}
+        ${fld('Kennzeichen', v.kz, 'mono')}${fld('Fahrer', v.fahrer)}${fldCp('FIN', v.fin, 'ak-fin')}${fldCp('Werk-Nr.', v.werk)}${fld('Baujahr', v.baujahr, 'mono')}
         ${due('UVV fällig', v.uvv)}${due('HU fällig', v.hu)}${due('SP fällig', v.sp)}
         <div class="ak-f"><label>Letzter Service</label><span class="due ${dueState(serviceDue(v.letzterService))}">${esc(fmtDay(v.letzterService) || '—')}</span></div>
       </div>
