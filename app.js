@@ -1681,7 +1681,7 @@ async function buildOrderPdf(o) {
     ['FIN', (v && v.fin) || '—', 'Werk-Nr.', (v && v.werk) || o.werk || '—'],
     ['Baujahr', (v && v.baujahr) || '—', 'Km-Stand', o.km || '—'],
     ['Std. OW', o.ow || '—', 'Std. UW', o.uw || '—'],
-  ].concat(v && v.fahrer ? [['Fahrer', v.fahrer, 'Gruppe', v.gruppe || '—']] : []), { theme: 'plain', styles: { fontSize: 9.5, cellPadding: 1.2 },
+  ], { theme: 'plain', styles: { fontSize: 9.5, cellPadding: 1.2 },
     columnStyles: { 0: { textColor: grey, cellWidth: 26 }, 2: { textColor: grey, cellWidth: 26 } } });
   const rows = o.rows.filter(r => String(r.text || r.mat || '').trim());
   section('Durchgeführte Arbeiten');
