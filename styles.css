@@ -1353,12 +1353,12 @@
   .pf-bar > .btn-sec { margin:0 0 0 auto }
   .pf-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(330px, 1fr)); gap:14px; align-items:start; margin-top:10px }
   .pf-sec { margin:0 }
-  .pf-row { display:grid; grid-template-columns:minmax(0,1fr) auto auto auto; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line) }
+  .pf-row { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:10px; align-items:center; padding:8px 0; border-bottom:1px solid var(--line) }
   .pf-row:last-child { border-bottom:0 }
-  .pf-veh { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
-  .pf-veh span { color:var(--muted); font-size:.92em }
-  .pf-kz { font-size:13px; white-space:nowrap }
+  .pf-veh { min-width:0; display:flex; align-items:baseline; gap:6px; white-space:nowrap }
+  .pf-veh b { flex:none } .pf-veh span { min-width:0; overflow:hidden; text-overflow:ellipsis; color:var(--muted); font-size:.92em }
   .pf-row .pf-edit { margin:0; padding:5px 10px; font-size:13px; white-space:nowrap }
+  .pf-row .pf-btns .pf-edit { font-size:16px; padding:4px 10px; line-height:1.2 }
   .pf-empty { padding:10px 0; margin:0 }
   .pf-btns { display:inline-flex; gap:4px }
   .sk-go { margin-top:12px }
@@ -1373,8 +1373,8 @@
   .sk-opt:has(input:checked) { border-color:var(--orange); background:var(--orange-lt) }
   .sk-opt input { flex:none; width:18px !important; height:18px; margin:2px 0 0 !important; accent-color:var(--orange) }
   .sk-opt span { display:flex; flex-direction:column; gap:2px } .sk-opt small { color:var(--muted); font-size:13px }
-  @media (max-width:560px) { .pf-row { grid-template-columns:minmax(0,1fr) auto; } .pf-kz { display:none } .pf-skrow { grid-template-columns:1fr } }
-  @media print { body.print-pruef .pf-bar { background:none } body.print-pruef .pf-grid { grid-template-columns:1fr 1fr; gap:10px } body.print-pruef .pf-row { grid-template-columns:minmax(0,1fr) auto auto } }
+  @media (max-width:560px) { .pf-skrow { grid-template-columns:1fr } }
+  @media print { body.print-pruef .pf-bar { background:none } body.print-pruef .pf-grid { grid-template-columns:1fr 1fr; gap:10px } body.print-pruef .pf-row { grid-template-columns:minmax(0,1fr) auto } }
   /* Kopier-Knöpfe FIN / Werk-Nr. */
   .cp-cell { display:inline-flex; align-items:center; gap:6px; max-width:100% }
   .cp-btn { flex:none; width:26px; height:26px; padding:0; border:1px solid var(--line); border-radius:6px; background:var(--surface); color:var(--muted);

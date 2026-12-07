@@ -1977,6 +1977,7 @@ function todoVehicle(val) {
 }
 const tdTs = (ts) => new Date(ts || 0).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
 const todoVehLabel = (t) => { const v = t.vehId && S.vehicles.find(x => x.id === t.vehId); return v ? vehicleLabel(v) : (t.code || ''); };
+const smon = (iso) => { const m = String(iso || '').match(/^(\d{2})(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] : ''; };   // MM/JJ
 /* Prüfungen (SP, HU, UVV, Tacho) eines Monats – zweiter Reiter der To-Do-Liste */
 const PRUEF = [['sp', 'SP'], ['hu', 'HU'], ['uvv', 'UVV'], ['tacho', 'Tachoprüfung']];
 function pruefMonth() { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + S.pruefOff);
@@ -2052,9 +2053,8 @@ function renderPruef() {
   const row = (v, k) => { const d = v[k], late = d.slice(0, 7) < ym;
     return `<div class="pf-row${late ? ' late' : ''}">
       <button type="button" class="td-veh-link pf-veh" data-act="todo-akte" data-id="${esc(v.id)}" title="Fahrzeugakte öffnen"><b>${esc(v.code || '—')}</b> <span>${esc(v.typ || '')}</span></button>
-      <span class="pf-kz mono">${esc(v.kz || '')}</span>
-      <span class="due ${dueState(d)}" title="${late ? 'überfällig' : 'fällig'}">${esc(fmtDay(d))}</span>
-      <span class="pf-btns no-print"><button type="button" class="btn-sec pf-edit" data-act="pruef-due" data-id="${esc(v.id)}" data-k="${k}" title="Neuen Termin eintragen">📅 Termin</button><button type="button" class="btn-sec pf-edit pf-skip" data-act="pruef-skip" data-id="${esc(v.id)}" data-k="${k}" title="Abhaken ohne neuen Termin (abgemeldet, nicht prüfpflichtig …)">✓</button></span></div>`; };
+      <span class="due ${dueState(d)}" title="${late ? 'überfällig' : 'fällig'} · ${esc(fmtDay(d))}">${esc(smon(d))}</span>
+      <span class="pf-btns no-print"><button type="button" class="btn-sec pf-edit" data-act="pruef-due" data-id="${esc(v.id)}" data-k="${k}" title="Neuen Termin eintragen" aria-label="Neuen Termin eintragen">📅</button><button type="button" class="btn-sec pf-edit pf-skip" data-act="pruef-skip" data-id="${esc(v.id)}" data-k="${k}" title="Abhaken ohne neuen Termin (abgemeldet, nicht prüfpflichtig …)">✓</button></span></div>`; };
   // dauerhafte Ausnahmen aller Fahrzeuge + in dieser Ansicht abgehakte Termine
   const perm = [], seen = new Set();
   S.vehicles.forEach(v => { const sk = skipFor(v); if (!sk) return;
@@ -2074,7 +2074,7 @@ function renderPruef() {
       ${S.pruefOff === 0 ? `<label class="pf-over no-print"><input type="checkbox" id="pf-over" ${S.pruefOver ? 'checked' : ''}><span>Überfällige aus Vormonaten mit anzeigen</span></label>` : ''}
       <button type="button" class="btn-sec no-print" data-act="pruef-print">🖨 Drucken</button>
     </div>
-    <p class="proto-meta no-print">${total ? `${total} offene Prüfung${total === 1 ? '' : 'en'}` : 'Keine offenen Prüfungen'} · Ist eine Prüfung gemacht, über „📅 Termin“ den nächsten Termin eintragen. Abgemeldet oder nicht prüfpflichtig: mit „✓“ abhaken.</p>
+    <p class="proto-meta no-print">${total ? `${total} offene Prüfung${total === 1 ? '' : 'en'}` : 'Keine offenen Prüfungen'} · Ist eine Prüfung gemacht, über „📅“ den nächsten Termin eintragen. Abgemeldet oder nicht prüfpflichtig: mit „✓“ abhaken.</p>
     <div class="pf-grid">${PRUEF.map(([k, l]) => `<div class="box td-group pf-sec">
       <div class="td-gh"><b>${l}</b><span class="proto-meta">${items[k].length} offen</span></div>
       ${items[k].length ? items[k].map(v => row(v, k)).join('') : `<div class="empty-note pf-empty">Keine ${l} fällig. 👍</div>`}</div>`).join('')}</div>
@@ -2810,7 +2810,6 @@ function renderFleet() {
   if (!list.length) { $('fleet-list').innerHTML = '<div class="empty-note">Kein Fahrzeug zu dieser Auswahl.</div>'; return; }
   // kurzes Datum (TT.MM.JJ) spart Platz – das volle Datum steht im Tooltip
   const sday = (iso) => { const s = fmtDay(iso); return s ? s.replace(/\.(\d{2})(\d{2})$/, '.$2') : ''; };
-  const smon = (iso) => { const m = String(iso || '').match(/^(\d{2})(\d{2})-(\d{2})/); return m ? m[3] + '/' + m[2] : ''; };   // MM/JJ
   const due = (v, f) => { const st = dueState(v[f]); return v[f] ? `<span class="due ${st}" title="${esc(fmtDay(v[f]))}">${esc(f === 'tacho' ? sday(v[f]) : smon(v[f]))}</span>` : '<span class="due">—</span>'; };
   const svc = (v) => { const nd = serviceDue(v.letzterService), st = dueState(nd);
     return v.letzterService ? `<span class="due ${st}" title="${esc(fmtDay(v.letzterService))} · nächster Service fällig ${esc(fmtDay(nd))}">${esc(smon(v.letzterService))}</span>` : '—'; };
