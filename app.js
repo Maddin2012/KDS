@@ -38,7 +38,7 @@ const S = {
   ordersFilter: '',
   openVehId: null,          // geöffnete Fahrzeugakte
   fleetMarked: new Set(),   // im Fuhrpark markierte Fahrzeuge (zum Drucken)
-  todos: [], todoFilter: 'offen', todoQ: '', todoEditId: null,
+  todos: [], todoFilter: 'offen', todoQ: '', todoEditId: null, todoTab: lsGet('kds_todo_tab', 'todos') === 'pruef' ? 'pruef' : 'todos', pruefOff: 0, pruefOver: lsGet('kds_pruef_over', '') === '1',
   running: [],              // laufende Servicelisten aller Geräte (Live-Übersicht)
   liveId: null,             // in der Live-Ansicht geöffnete fremde Liste
   akteTab: 'historie',
@@ -195,7 +195,7 @@ let todoUnsub = null, todoRetry = null;
 function ensureTodoSub() {
   if (!S.store) return;
   if (amAdmin() && !todoUnsub) {
-    todoUnsub = S.store.onTodos((l) => { S.todos = l; S.todoError = false; if (S.view === 'todo') renderTodoList(); if (S.view === 'vehicle') renderAkteTodos(); },
+    todoUnsub = S.store.onTodos((l) => { S.todos = l; S.todoError = false; if (S.view === 'todo') { if (S.todoTab === 'pruef') { const tc = document.querySelector('#td-tabs [data-tab="todos"] span'); if (tc) tc.textContent = l.filter(t => !t.done).length; } else renderTodoList(); } if (S.view === 'vehicle') renderAkteTodos(); },
       (err) => { S.todoError = err && err.code === 'permission-denied' ? 'rules' : 'other'; if (S.view === 'todo') renderTodoList();
         todoUnsub = null; clearTimeout(todoRetry); todoRetry = setTimeout(ensureTodoSub, 8000); }) || (() => {});   // z. B. Admin-Recht noch nicht angekommen
   } else if (!amAdmin() && todoUnsub) { todoUnsub(); todoUnsub = null; S.todos = []; }
@@ -1972,11 +1972,51 @@ function todoVehicle(val) {
 }
 const tdTs = (ts) => new Date(ts || 0).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
 const todoVehLabel = (t) => { const v = t.vehId && S.vehicles.find(x => x.id === t.vehId); return v ? vehicleLabel(v) : (t.code || ''); };
+/* Prüfungen (SP, HU, UVV, Tacho) eines Monats – zweiter Reiter der To-Do-Liste */
+const PRUEF = [['sp', 'SP'], ['hu', 'HU'], ['uvv', 'UVV'], ['tacho', 'Tachoprüfung']];
+function pruefMonth() { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + S.pruefOff);
+  return { ym: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), label: MONATE_LANG[d.getMonth()] + ' ' + d.getFullYear() }; }
+function pruefItems() {
+  const { ym } = pruefMonth(), over = S.pruefOff === 0 && S.pruefOver, out = {};
+  PRUEF.forEach(([k]) => { out[k] = S.vehicles.filter(v => { const d = /^\d{4}-\d{2}/.test(v[k] || '') ? v[k].slice(0, 7) : '';
+      return d && (d === ym || (over && d < ym)); })
+    .sort((a, b) => (a[k] || '').localeCompare(b[k] || '') || deSort(a.code || '', b.code || '')); });
+  return out;
+}
+const pruefCount = () => S.vehicles.length ? Object.values(pruefItems()).reduce((n, l) => n + l.length, 0) : 0;
+function renderPruef() {
+  const pane = $('td-pane'); if (!pane) return;
+  const { ym, label } = pruefMonth(), items = pruefItems(), total = Object.values(items).reduce((n, l) => n + l.length, 0);
+  const row = (v, k) => { const d = v[k], late = d.slice(0, 7) < ym;
+    return `<div class="pf-row${late ? ' late' : ''}">
+      <button type="button" class="td-veh-link pf-veh" data-act="todo-akte" data-id="${esc(v.id)}" title="Fahrzeugakte öffnen"><b>${esc(v.code || '—')}</b> <span>${esc(v.typ || '')}</span></button>
+      <span class="pf-kz mono">${esc(v.kz || '')}</span>
+      <span class="due ${dueState(d)}" title="${late ? 'überfällig' : 'fällig'}">${esc(fmtDay(d))}</span>
+      <button type="button" class="btn-sec pf-edit no-print" data-act="pruef-due" data-id="${esc(v.id)}" data-k="${k}" title="Neuen Termin eintragen">📅 Termin</button></div>`; };
+  pane.innerHTML = `<div class="td-bar pf-bar">
+      <div class="pf-nav"><button type="button" class="btn-sec no-print" data-act="pruef-month" data-d="-1" aria-label="Vormonat">‹</button>
+        <b class="pf-month">${esc(label)}</b>
+        <button type="button" class="btn-sec no-print" data-act="pruef-month" data-d="1" aria-label="Nächster Monat">›</button>
+        ${S.pruefOff ? '<button type="button" class="link-btn no-print" data-act="pruef-month" data-d="0">Heute</button>' : ''}</div>
+      ${S.pruefOff === 0 ? `<label class="pf-over no-print"><input type="checkbox" id="pf-over" ${S.pruefOver ? 'checked' : ''}><span>Überfällige aus Vormonaten mit anzeigen</span></label>` : ''}
+      <button type="button" class="btn-sec no-print" data-act="pruef-print">🖨 Drucken</button>
+    </div>
+    <p class="proto-meta no-print">${total ? `${total} offene Prüfung${total === 1 ? '' : 'en'}` : 'Keine offenen Prüfungen'} · Ist eine Prüfung gemacht, über „📅 Termin“ den nächsten Termin eintragen – dann verschwindet sie hier.</p>
+    <div class="pf-grid">${PRUEF.map(([k, l]) => `<div class="box td-group pf-sec">
+      <div class="td-gh"><b>${l}</b><span class="proto-meta">${items[k].length} offen</span></div>
+      ${items[k].length ? items[k].map(v => row(v, k)).join('') : `<div class="empty-note pf-empty">Keine ${l} fällig. 👍</div>`}</div>`).join('')}</div>`;
+}
 function renderTodos() {
   const box = $('view-todo'); if (!box) return;
+  const tabs = `<div class="td-bar td-tabs no-print"><div class="seg" id="td-tabs">
+      <button type="button" data-tab="todos" class="${S.todoTab === 'todos' ? 'on' : ''}">To-Dos <span>${S.todos.filter(t => !t.done).length}</span></button>
+      <button type="button" data-tab="pruef" class="${S.todoTab === 'pruef' ? 'on' : ''}">Prüfungen ${esc(MONATE_LANG[new Date().getMonth()])} <span>${S.pruefOff === 0 ? pruefCount() : ''}</span></button></div></div>`;
+  if (S.todoTab === 'pruef') {
+    box.innerHTML = tabs + '<div id="td-pane"></div>'; renderPruef(); return;
+  }
   // Eingabe bleibt stehen, nur die Liste wird bei Änderungen neu gezeichnet
   if (!box.querySelector('#td-list')) {
-    box.innerHTML = `<div class="box td-new no-print">
+    box.innerHTML = tabs + `<div class="box td-new no-print">
         <div class="td-in">
           <div class="o-field td-veh"><label>Fahrzeug-ID <small>(leer = allgemein)</small></label>
             <input id="td-veh" list="td-vehs" autocomplete="off" placeholder="z. B. 243"><datalist id="td-vehs"></datalist></div>
@@ -2004,6 +2044,7 @@ function renderTodoList(force) {
   const list = $('td-list'); if (!list) return;
   if (!force && S.todoEditId && list.querySelector('.td-item.editing') && list.contains(document.activeElement)) return;   // gerade am Bearbeiten → nicht stören
   const open = S.todos.filter(t => !t.done).length, done = S.todos.length - open;
+  const tc = document.querySelector('#td-tabs [data-tab="todos"] span'); if (tc) tc.textContent = open;
   document.querySelectorAll('#td-filter button').forEach(b => { b.classList.toggle('on', b.dataset.f === S.todoFilter);
     b.querySelector('span').textContent = b.dataset.f === 'offen' ? open : b.dataset.f === 'erledigt' ? done : S.todos.length; });
   if (S.todoError) { list.innerHTML = `<div class="empty-note">${S.todoError === 'rules' ? 'Die To-Do-Liste wird gerade freigeschaltet – bitte in ein paar Minuten neu laden.' : 'To-Do-Liste konnte nicht geladen werden.'}</div>`; return; }
@@ -4467,6 +4508,10 @@ const actions = {
   'order-share': () => openOrderShare(),
   'lstats-reload': () => { S.lstats = null; renderLagerStats(); },
   'todo-add': () => addTodo(),
+  'pruef-month': (el) => { S.pruefOff = +el.dataset.d === 0 ? 0 : S.pruefOff + (+el.dataset.d); renderTodos(); },
+  'pruef-due': (el) => openDueDialog(el.dataset.id, el.dataset.k),
+  'pruef-print': () => { document.body.classList.add('print-pruef'); const off = () => { document.body.classList.remove('print-pruef'); window.removeEventListener('afterprint', off); };
+    window.addEventListener('afterprint', off); window.print(); setTimeout(off, 60000); },
   'akte-due': () => { if (S.openVehId && amAdmin()) openDueDialog(S.openVehId); },
   'fleet-print-marked': () => printMarkedFleet(),
   'fleet-unmark': () => { S.fleetMarked.clear(); renderFleet(); },
@@ -4638,7 +4683,10 @@ $('arch-search').addEventListener('input', renderArchive);
 $('arch-cat').addEventListener('change', renderArchive);
 $('fleet-search').addEventListener('input', renderFleet);
 let todoDictStop = null;
-$('view-todo').addEventListener('click', (e) => { const f = e.target.closest('#td-filter button'); if (f) { S.todoFilter = f.dataset.f; S.todoEditId = null; renderTodoList(true); } });
+$('view-todo').addEventListener('click', (e) => { const tb = e.target.closest('#td-tabs button');
+  if (tb) { if (tb.dataset.tab !== S.todoTab) { S.todoTab = tb.dataset.tab; S.todoEditId = null; lsSet('kds_todo_tab', S.todoTab); $('view-todo').innerHTML = ''; renderTodos(); } return; }
+  const f = e.target.closest('#td-filter button'); if (f) { S.todoFilter = f.dataset.f; S.todoEditId = null; renderTodoList(true); } });
+$('view-todo').addEventListener('change', (e) => { if (e.target.id === 'pf-over') { S.pruefOver = e.target.checked; lsSet('kds_pruef_over', S.pruefOver ? '1' : ''); renderTodos(); } });
 $('view-todo').addEventListener('input', (e) => { if (e.target.id === 'td-veh') updateTodoHint(); if (e.target.id === 'td-q') { S.todoQ = e.target.value; renderTodoList(); } });
 $('view-todo').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.id === 'td-text') { e.preventDefault(); addTodo(); }
   if (e.key === 'Enter' && e.target.id === 'td-veh') { e.preventDefault(); $('td-text').focus(); } });
@@ -5050,6 +5098,7 @@ async function start() {
     // im Bearbeitungsmodus nicht neu zeichnen, solange getippt wird (sonst springt der Cursor)
     const typing = document.activeElement && document.activeElement.classList && document.activeElement.classList.contains('fe-in');
     if (S.view === 'fleet' && $('setup').classList.contains('hidden') && !typing) renderFleet();
+    if (S.view === 'todo' && S.todoTab === 'pruef') renderTodos();
     if (S.view === 'list' && !S.edit && draft.header.fId && !draft.header.vehId) { syncHeaderVehicle(); saveDraft(); }
   }, (err) => {
     S.fleetError = err && err.code === 'permission-denied' ? 'rules' : 'other';
