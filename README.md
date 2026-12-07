@@ -116,6 +116,8 @@ geschafft, Stunden, Summe je Gruppe) – Fahrzeug antippen öffnet die Fahrzeuga
 
 **Prüftermine aus Excel (nur SE/KÖ).** ⚙ Einstellungen → *Daten* → **„Prüftermine aus Excel eintragen“**: Liste mit den Spalten ID, Kennzeichen, TÜV (= HU), SP, Tacho wählen. Zuordnung über die ID (sonst eindeutig über das Kennzeichen). Vorschau zeigt neue/geänderte Termine (mit altem Wert), nicht gefundene Zeilen und Hinweise; leere Zellen löschen keine Termine. Erst „… Fahrzeuge aktualisieren“ schreibt die Daten.
 
+**Termine bearbeiten.** Im Fuhrpark einen Termin (UVV, HU, SP, Tacho, Service) antippen oder in der Fahrzeugakte **„📅 Termine“**: kleines Fenster nur mit den fünf Terminen, mit „+6 M / +1 J / +2 J“ (vom eingetragenen Termin weiter) und „Heute“ für den Service. SE/KÖ ändern alle Termine, Mitarbeiter nur den letzten Service.
+
 **Fuhrpark: markieren & drucken.** Ist oben eine Prüfung gewählt, markiert „… fällig im …“ alle Fahrzeuge eines Monats (oder alle überfälligen). „🖨 Markierte drucken“ druckt nur die markierten Fahrzeuge als schlichte Tabelle (ID, Kennzeichen, SP, HU, Tacho, UVV) mit Überschrift (Prüfung, Anzahl, Stand). „Drucken / PDF“ oben druckt wie bisher die ganze Liste.
 
 **FIN / Werk-Nr. kopieren.** Im Fuhrpark und in der Fahrzeugakte steht neben FIN und Werk-Nr. je ein Knopf ⧉, der den Wert in die Zwischenablage kopiert.

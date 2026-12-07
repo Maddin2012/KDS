@@ -1408,3 +1408,17 @@
     body.print-marked .fm-ptable .on { font-weight:700 } body.print-marked .fm-ptable th.on { background:#ccc !important }
     body.print-marked .fm-ptable tr { break-inside:avoid }
   }
+  /* Termine-Dialog */
+  .dd-card { max-width:560px }
+  .dd-row { display:grid; gap:4px; margin-bottom:10px }
+  .dd-row label { font-family:'Barlow Condensed',sans-serif; text-transform:uppercase; letter-spacing:.08em; font-size:12px; font-weight:700; color:var(--steel) }
+  .dd-in { display:flex; gap:6px; align-items:center; flex-wrap:wrap }
+  .dd-in input { flex:1 1 150px; min-width:140px; font:inherit; font-size:16px; padding:9px 10px; border:1px solid var(--line); border-radius:8px; background:var(--surface); color:var(--text) }
+  .dd-in input:disabled { opacity:.55 }
+  .dd-in input.dd-changed { border-color:var(--orange); box-shadow:0 0 0 2px var(--orange-lt) }
+  .dd-q { padding:7px 9px; font-size:12.5px; margin:0 }
+  .dd-x { border:0; background:none; color:var(--muted); font-size:15px; cursor:pointer; padding:6px }
+  .dd-x:hover { color:#b42318 }
+  .dd-hint { margin:4px 0 12px }
+  .fleet-table:not(.fe-mode) td[data-due] { cursor:pointer }
+  .fleet-table:not(.fe-mode) td[data-due]:hover .due { outline:2px solid var(--orange); outline-offset:1px }
