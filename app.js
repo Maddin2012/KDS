@@ -162,7 +162,7 @@ function promptModal(message, okLabel, { value = '', type = 'text', inputmode = 
 const activeGroups = () => (S.view === 'stock' || S.view === 'article' || S.view === 'reorder') ? ['lager']
   : (S.view === 'list' || S.view === 'archive' || S.view === 'protocol' || S.view === 'live' || S.view === 'liveview') ? ['werkstatt', 'orders', 'service']
   : (S.view === 'orders' || S.view === 'order') ? ['werkstatt', 'orders']
-  : (S.view === 'fleet' || S.view === 'vehicle' || S.view === 'todo') ? ['werkstatt'] : [];
+  : (S.view === 'fleet' || S.view === 'vehicle') ? ['werkstatt'] : [];
 const viewGroup = () => activeGroups().slice(-1)[0] || '';
 function navClosed() { return lsJson('kds_nav_closed', {}) || {}; }
 /* Startseite: alle Gruppen zu, nur die Hauptkategorien (Werkstatt, Lager) sichtbar */
