@@ -2703,6 +2703,7 @@ function renderFleet() {
   // Bearbeitungsmodus (Stift): das ganze Blatt wird zu Eingabefeldern, Änderungen speichern sich selbst
   const val = (v, f) => (S.fePending[v.id] && S.fePending[v.id][f] !== undefined) ? S.fePending[v.id][f] : (v[f] || '');
   const inp = (v, f, type = 'text', cls = '') => `<input class="fe-in ${cls}" data-fe="${f}" data-vid="${esc(v.id)}" type="${type}" value="${esc(val(v, f))}" autocomplete="off" aria-label="${f}">`;
+  const dueAttr = (k) => amAdmin() ? ` data-due="${k}" title="Termine bearbeiten"` : '';   // Termine ändern nur Admins
   const cells = (v) => edit ? `
           <td data-l="ID">${inp(v, 'code', 'text', 'mono')}</td>
           <td data-l="Hersteller">${inp(v, 'hersteller')}</td>
@@ -2724,11 +2725,11 @@ function renderFleet() {
           <td data-l="FIN" class="mono fin"><span class="cp-cell">${esc(v.fin || '—')}${copyBtn(v.fin, 'FIN')}</span></td>
           <td data-l="Werk-Nr." class="mono"><span class="cp-cell"><span class="wk">${esc(v.werk || '—')}</span>${copyBtn(v.werk, 'Werk-Nr.')}</span></td>
           <td data-l="Baujahr" class="mono">${esc(v.baujahr || '—')}</td>
-          <td data-l="UVV fällig" data-due="uvv" title="Termine bearbeiten">${due(v, 'uvv')}</td>
-          <td data-l="HU fällig" data-due="hu" title="Termine bearbeiten">${due(v, 'hu')}</td>
-          <td data-l="SP fällig" data-due="sp" title="Termine bearbeiten">${due(v, 'sp')}</td>
-          <td data-l="Tacho fällig" data-due="tacho" title="Termine bearbeiten">${due(v, 'tacho')}</td>
-          <td data-l="Letzter Service" data-due="letzterService" title="Termine bearbeiten">${svc(v)}</td>`;
+          <td data-l="UVV fällig" ${dueAttr('uvv')}>${due(v, 'uvv')}</td>
+          <td data-l="HU fällig" ${dueAttr('hu')}>${due(v, 'hu')}</td>
+          <td data-l="SP fällig" ${dueAttr('sp')}>${due(v, 'sp')}</td>
+          <td data-l="Tacho fällig" ${dueAttr('tacho')}>${due(v, 'tacho')}</td>
+          <td data-l="Letzter Service" ${dueAttr('letzterService')}>${svc(v)}</td>`;
   // Markieren & Drucken: Leiste mit Anzahl, Schnellauswahl nach Fälligkeitsmonat
   S.fleetMarked.forEach(id => { if (!S.vehicles.some(v => v.id === id)) S.fleetMarked.delete(id); });
   const nMark = S.fleetMarked.size;
@@ -2758,7 +2759,7 @@ function renderFleet() {
         </tr>`).join('')}
       </tbody>
     </table></div>
-    <p class="fleet-legend no-print"><span class="due over">rot</span> überfällig · <span class="due soon">gelb</span> innerhalb von 30 Tagen fällig · Service gilt ${SERVICE_MONTHS} Monate nach dem letzten als fällig · Termin antippen zum Bearbeiten · Fahrzeug antippen zum Auswählen, doppelt antippen für ${amAdmin() ? 'Details und Bearbeiten · ✎ oben bearbeitet das ganze Blatt' : 'Details'}.</p>`;
+    <p class="fleet-legend no-print"><span class="due over">rot</span> überfällig · <span class="due soon">gelb</span> innerhalb von 30 Tagen fällig · Service gilt ${SERVICE_MONTHS} Monate nach dem letzten als fällig · ${amAdmin() ? 'Termin antippen zum Bearbeiten · ' : ''}Fahrzeug antippen zum Auswählen, doppelt antippen für ${amAdmin() ? 'Details und Bearbeiten · ✎ oben bearbeitet das ganze Blatt' : 'Details'}.</p>`;
   const pen = $('btn-fleet-edit'); if (pen) { pen.classList.toggle('on', edit); pen.setAttribute('aria-pressed', edit); pen.title = edit ? 'Bearbeiten beenden' : 'Fuhrpark bearbeiten'; }
 }
 function fleetGroups() {
@@ -2830,7 +2831,7 @@ function renderAkte() {
   $('view-vehicle').innerHTML = `
     <div class="proto-banner no-print">
       <button class="btn-sec" data-act="back-fleet" type="button">← Fuhrpark</button>
-      <div class="actions"><button class="btn-sec" data-act="akte-due" type="button">📅 Termine</button>${admin ? '<button class="btn-sec" data-act="akte-stamm" type="button">✎ Stammdaten</button>' : ''}</div>
+      ${admin ? '<div class="actions"><button class="btn-sec" data-act="akte-due" type="button">📅 Termine</button><button class="btn-sec" data-act="akte-stamm" type="button">✎ Stammdaten</button></div>' : ''}
     </div>
     <div class="box ak-head">
       <div class="ak-title"><span class="ak-id mono">${esc(v.code || '—')}</span><div><h3>${esc([v.hersteller, v.typ].filter(Boolean).join(' '))}</h3>
@@ -3038,29 +3039,27 @@ function addMonthsIso(iso, n) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 function openDueDialog(vid, focus) {
-  const v = S.vehicles.find(x => x.id === vid); if (!v) return;
-  const admin = amAdmin(), ov = $('setup');
-  const row = ([k, l]) => { const can = admin || k === 'letzterService';
-    return `<div class="dd-row"><label for="dd-${k}">${l}</label>
-      <div class="dd-in"><input id="dd-${k}" type="date" value="${esc(v[k] || '')}" ${can ? '' : 'disabled'}>
-        ${can ? (k === 'letzterService' ? '<button type="button" class="btn-sec dd-q" data-dd="today" data-k="letzterService">Heute</button>'
-          : `<button type="button" class="btn-sec dd-q" data-dd="6" data-k="${k}" title="6 Monate weiter">+6 M</button><button type="button" class="btn-sec dd-q" data-dd="12" data-k="${k}" title="1 Jahr weiter">+1 J</button><button type="button" class="btn-sec dd-q" data-dd="24" data-k="${k}" title="2 Jahre weiter">+2 J</button>`)
-          + `<button type="button" class="dd-x" data-dd="clear" data-k="${k}" title="Leeren" aria-label="${l} leeren">✕</button>` : ''}</div></div>`; };
+  const v = S.vehicles.find(x => x.id === vid); if (!v || !amAdmin()) return;   // Mitarbeiter: nur lesen
+  const ov = $('setup');
+  const row = ([k, l]) => `<div class="dd-row"><label for="dd-${k}">${l}</label>
+      <div class="dd-in"><input id="dd-${k}" type="date" value="${esc(v[k] || '')}">
+        ${k === 'letzterService' ? '<button type="button" class="btn-sec dd-q" data-dd="today" data-k="letzterService">Heute</button>'
+          : `<button type="button" class="btn-sec dd-q" data-dd="6" data-k="${k}" title="6 Monate weiter">+6 M</button><button type="button" class="btn-sec dd-q" data-dd="12" data-k="${k}" title="1 Jahr weiter">+1 J</button><button type="button" class="btn-sec dd-q" data-dd="24" data-k="${k}" title="2 Jahre weiter">+2 J</button>`}<button type="button" class="dd-x" data-dd="clear" data-k="${k}" title="Leeren" aria-label="${l} leeren">✕</button></div></div>`;
   ov.innerHTML = `<div class="setup-card dd-card">${cardHead}
     <h3>Termine · ${esc(v.code || '')} ${esc(v.typ || '')}</h3>
-    <p class="proto-meta">${esc([v.hersteller, v.kz].filter(Boolean).join(' · '))}${admin ? '' : ' · Mitarbeiter können nur den letzten Service eintragen.'}</p>
+    <p class="proto-meta">${esc([v.hersteller, v.kz].filter(Boolean).join(' · '))}</p>
     <form id="dd-form" novalidate>${DUE_EDIT.map(row).join('')}
       <p class="proto-meta dd-hint">„+6 M / +1 J / +2 J“ rechnet vom eingetragenen Termin weiter (ohne Termin: ab heute).${v.letzterServiceVon ? ` Letzter Service eingetragen von ${esc(monteurLabel(v.letzterServiceVon))}.` : ''}</p>
       <button class="btn-big" type="submit">Speichern</button></form>
     <div class="setup-err" id="dd-err"></div>
     <div class="setup-back"><button class="link-btn" data-dd="close" type="button">Abbrechen</button></div></div>`;
   ov.classList.remove('hidden');
-  setTimeout(() => { const f = focus && $('dd-' + focus); if (f && !f.disabled) f.focus(); }, 30);
+  setTimeout(() => { const f = focus && $('dd-' + focus); if (f) f.focus(); }, 30);
   const close = () => { ov.classList.add('hidden'); ov.onclick = null; ov.onsubmit = null; };
   ov.onclick = (e) => {
     const b = e.target.closest('[data-dd]'); if (!b) return;
     if (b.dataset.dd === 'close') { close(); return; }
-    const inp = $('dd-' + b.dataset.k); if (!inp || inp.disabled) return;
+    const inp = $('dd-' + b.dataset.k); if (!inp) return;
     inp.value = b.dataset.dd === 'clear' ? '' : b.dataset.dd === 'today' ? todayIso() : addMonthsIso(inp.value, +b.dataset.dd);
     inp.classList.add('dd-changed');
   };
@@ -3071,15 +3070,10 @@ function openDueDialog(vid, focus) {
     if (!changed.length) { close(); return; }
     const btn = ov.querySelector('#dd-form button[type="submit"]'); btn.disabled = true; $('dd-err').textContent = 'Wird gespeichert …';
     try {
-      if (admin) {
-        const data = {}; VEHICLE_FIELDS.forEach(f => { data[f] = cur[f] || ''; });
-        DUE_EDIT.forEach(([k]) => { data[k] = val(k); });
-        data.letzterServiceVon = changed.includes('letzterService') ? (val('letzterService') ? S.me || '' : '') : (cur.letzterServiceVon || '');
-        await S.store.saveVehicleNow(vid, data, S.me);
-      } else {
-        if (changed.some(k => k !== 'letzterService')) throw new Error('Nur der letzte Service darf geändert werden.');
-        await S.store.setLastService(vid, val('letzterService'), S.me);
-      }
+      const data = {}; VEHICLE_FIELDS.forEach(f => { data[f] = cur[f] || ''; });
+      DUE_EDIT.forEach(([k]) => { data[k] = val(k); });
+      data.letzterServiceVon = changed.includes('letzterService') ? (val('letzterService') ? S.me || '' : '') : (cur.letzterServiceVon || '');
+      await S.store.saveVehicleNow(vid, data, S.me);
       close(); showToast('Termine gespeichert');
     } catch (err) {
       btn.disabled = false;
@@ -4473,7 +4467,7 @@ const actions = {
   'order-share': () => openOrderShare(),
   'lstats-reload': () => { S.lstats = null; renderLagerStats(); },
   'todo-add': () => addTodo(),
-  'akte-due': () => { if (S.openVehId) openDueDialog(S.openVehId); },
+  'akte-due': () => { if (S.openVehId && amAdmin()) openDueDialog(S.openVehId); },
   'fleet-print-marked': () => printMarkedFleet(),
   'fleet-unmark': () => { S.fleetMarked.clear(); renderFleet(); },
   'copy-val': async (b) => { const ok = await copyText(b.dataset.v); showToast(ok ? `${b.dataset.l} kopiert: ${b.dataset.v}` : 'Kopieren nicht möglich');
@@ -4617,7 +4611,7 @@ document.addEventListener('click', (e) => {
   }
   const orow = e.target.closest('.order-row');
   if (orow) { openOrder(orow.dataset.oid); return; }
-  const dueTd = !S.fleetEdit && e.target.closest('#fleet-list .fleet-row td[data-due]');
+  const dueTd = !S.fleetEdit && amAdmin() && e.target.closest('#fleet-list .fleet-row td[data-due]');
   if (dueTd) { openDueDialog(dueTd.closest('.fleet-row').dataset.vid, dueTd.dataset.due); return; }
   const vrow = e.target.closest('.fleet-row');
   if (vrow) { if (!e.target.closest('.fe-in')) selectVehicle(vrow.dataset.vid); return; }
