@@ -284,6 +284,23 @@ service cloud.firestore {
         allow update: if isAdmin(wid) && request.resource.data.uid == resource.data.uid && validTodo();
       }
 
+      // Prüfungen abgehakt / nicht prüfpflichtig (je Fahrzeug, nur SE/KÖ)
+      match /pruefskip/{vid} {
+        function validSkip() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['code', 'sp', 'hu', 'uvv', 'tacho', 'alle', 'grund', 'von', 'ts', 'updatedAt'])
+            && d.get('code', '') is string && d.get('code', '').size() < 100
+            && d.get('sp', '') is string && d.get('sp', '').size() < 20
+            && d.get('hu', '') is string && d.get('hu', '').size() < 20
+            && d.get('uvv', '') is string && d.get('uvv', '').size() < 20
+            && d.get('tacho', '') is string && d.get('tacho', '').size() < 20
+            && d.get('alle', '') is string && d.get('alle', '').size() < 20
+            && d.get('grund', {}) is map && d.get('grund', {}).size() <= 5;
+        }
+        allow read, delete: if isAdmin(wid);
+        allow create, update: if isAdmin(wid) && validSkip();
+      }
+
       match /laufend/{rid} {
         allow read: if isMember(wid);
         allow create, update: if isMember(wid) && request.resource.data.uid == request.auth.uid

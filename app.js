@@ -38,7 +38,7 @@ const S = {
   ordersFilter: '',
   openVehId: null,          // geöffnete Fahrzeugakte
   fleetMarked: new Set(),   // im Fuhrpark markierte Fahrzeuge (zum Drucken)
-  todos: [], todoFilter: 'offen', todoQ: '', todoEditId: null, todoTab: lsGet('kds_todo_tab', 'todos') === 'pruef' ? 'pruef' : 'todos', pruefOff: 0, pruefOver: lsGet('kds_pruef_over', '') === '1',
+  todos: [], todoFilter: 'offen', todoQ: '', todoEditId: null, pruefSkip: [], todoTab: lsGet('kds_todo_tab', 'todos') === 'pruef' ? 'pruef' : 'todos', pruefOff: 0, pruefOver: lsGet('kds_pruef_over', '') === '1',
   running: [],              // laufende Servicelisten aller Geräte (Live-Übersicht)
   liveId: null,             // in der Live-Ansicht geöffnete fremde Liste
   akteTab: 'historie',
@@ -191,7 +191,7 @@ function renderNavGroups() {
 }
 
 /* To-Do-Liste nur für SE/KÖ: Abo erst als Admin starten, beim Wechsel auf einen Mitarbeiter beenden */
-let todoUnsub = null, todoRetry = null;
+let todoUnsub = null, todoRetry = null, skipUnsub = null, skipRetry = null;
 function ensureTodoSub() {
   if (!S.store) return;
   if (amAdmin() && !todoUnsub) {
@@ -199,6 +199,11 @@ function ensureTodoSub() {
       (err) => { S.todoError = err && err.code === 'permission-denied' ? 'rules' : 'other'; if (S.view === 'todo') renderTodoList();
         todoUnsub = null; clearTimeout(todoRetry); todoRetry = setTimeout(ensureTodoSub, 8000); }) || (() => {});   // z. B. Admin-Recht noch nicht angekommen
   } else if (!amAdmin() && todoUnsub) { todoUnsub(); todoUnsub = null; S.todos = []; }
+  // abgehakte Prüfungen (ebenfalls nur SE/KÖ)
+  if (amAdmin() && !skipUnsub && S.store.onPruefSkip) {
+    skipUnsub = S.store.onPruefSkip((l) => { S.pruefSkip = l; if (S.view === 'todo' && S.todoTab === 'pruef' && $('setup').classList.contains('hidden')) renderTodos(); },
+      () => { skipUnsub = null; clearTimeout(skipRetry); skipRetry = setTimeout(ensureTodoSub, 8000); }) || (() => {});
+  } else if (!amAdmin() && skipUnsub) { skipUnsub(); skipUnsub = null; S.pruefSkip = []; }
 }
 function renderNav() {
   renderNavGroups();
@@ -1976,23 +1981,91 @@ const todoVehLabel = (t) => { const v = t.vehId && S.vehicles.find(x => x.id ===
 const PRUEF = [['sp', 'SP'], ['hu', 'HU'], ['uvv', 'UVV'], ['tacho', 'Tachoprüfung']];
 function pruefMonth() { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + S.pruefOff);
   return { ym: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'), label: MONATE_LANG[d.getMonth()] + ' ' + d.getFullYear() }; }
+/* Abgehakt: je Fahrzeug  sp/hu/uvv/tacho = 'nie' (nicht prüfpflichtig) oder das abgehakte Datum, alle = 'ja' (abgemeldet / nur Hof) */
+function skipFor(v) {
+  return S.pruefSkip.find(x => x.id === v.id)
+    || (v.code ? S.pruefSkip.find(x => x.code && x.code === v.code && !S.vehicles.some(y => y.id === x.id)) : null);   // nach Fuhrpark-Neuimport über die ID
+}
+function skipState(v, k) {
+  const sk = skipFor(v); if (!sk) return '';
+  return sk.alle ? 'alle' : sk[k] === 'nie' ? 'nie' : (sk[k] && sk[k] === v[k]) ? 'termin' : '';
+}
 function pruefItems() {
-  const { ym } = pruefMonth(), over = S.pruefOff === 0 && S.pruefOver, out = {};
+  const { ym } = pruefMonth(), over = S.pruefOff === 0 && S.pruefOver, out = {}, skipped = [];
   PRUEF.forEach(([k]) => { out[k] = S.vehicles.filter(v => { const d = /^\d{4}-\d{2}/.test(v[k] || '') ? v[k].slice(0, 7) : '';
-      return d && (d === ym || (over && d < ym)); })
+      if (!d || !(d === ym || (over && d < ym))) return false;
+      const st = skipState(v, k); if (st) { skipped.push({ v, k, st }); return false; }
+      return true; })
     .sort((a, b) => (a[k] || '').localeCompare(b[k] || '') || deSort(a.code || '', b.code || '')); });
+  out._skipped = skipped;
   return out;
 }
-const pruefCount = () => S.vehicles.length ? Object.values(pruefItems()).reduce((n, l) => n + l.length, 0) : 0;
+const pruefCount = () => S.vehicles.length ? PRUEF.reduce((n, [k]) => n + pruefItems()[k].length, 0) : 0;
+const PRUEF_LBL = Object.fromEntries([['sp', 'SP'], ['hu', 'HU'], ['uvv', 'UVV'], ['tacho', 'Tachoprüfung']]);
+function skipText(sk, k) {
+  if (sk.alle) return 'abgemeldet / nur auf dem Hof – keine Prüfungen';
+  return sk[k] === 'nie' ? `${PRUEF_LBL[k]} nicht prüfpflichtig` : `${PRUEF_LBL[k]} ${fmtDay(sk[k])} abgehakt`;
+}
+function openSkipDialog(vid, k) {
+  const v = S.vehicles.find(x => x.id === vid); if (!v || !amAdmin()) return;
+  const ov = $('setup'), l = PRUEF_LBL[k], sk = skipFor(v) || {};
+  ov.innerHTML = `<div class="setup-card dd-card">${cardHead}
+    <h3>Abhaken · ${esc(v.code || '')} ${esc(v.typ || '')}</h3>
+    <p class="proto-meta">${esc(l)} fällig ${esc(fmtDay(v[k]))}${v.kz ? ' · ' + esc(v.kz) : ''}</p>
+    <form id="sk-form" novalidate>
+      <label class="sk-opt"><input type="radio" name="sk" value="termin" checked><span><b>Nur diesen Termin abhaken</b><small>Taucht wieder auf, sobald ein neuer ${esc(l)}-Termin eingetragen wird.</small></span></label>
+      <label class="sk-opt"><input type="radio" name="sk" value="nie"><span><b>${esc(l)} für dieses Fahrzeug nicht nötig</b><small>Dauerhaft${k === 'tacho' ? ', z. B. Kran als selbstfahrende Arbeitsmaschine nicht tachoprüfungspflichtig' : ''}.</small></span></label>
+      <label class="sk-opt"><input type="radio" name="sk" value="alle"><span><b>Fahrzeug abgemeldet / nur auf dem Hof</b><small>Keine Prüfungen dieses Fahrzeugs mehr in der Liste (SP, HU, UVV, Tacho).</small></span></label>
+      <div class="o-field"><label for="sk-grund">Grund <small>(optional)</small></label><input id="sk-grund" maxlength="200" autocomplete="off" value="${esc((sk.grund || {})[k] || '')}" placeholder="z. B. abgemeldet seit 03/2026"></div>
+      <button class="btn-big sk-go" type="submit">✓ Abhaken</button></form>
+    <div class="setup-err" id="sk-err"></div>
+    <div class="setup-back"><button class="link-btn" data-sk="close" type="button">Abbrechen</button></div></div>`;
+  ov.classList.remove('hidden');
+  const close = () => { ov.classList.add('hidden'); ov.onclick = null; ov.onsubmit = null; if (S.view === 'todo') renderTodos(); };
+  ov.onclick = (e) => { if (e.target.closest('[data-sk="close"]')) close(); };
+  ov.onsubmit = async (e) => {
+    e.preventDefault();
+    const mode = (ov.querySelector('input[name="sk"]:checked') || {}).value || 'termin', grund = $('sk-grund').value.trim();
+    const cur = skipFor(v) || {}, data = { code: v.code || '', von: S.me || '', ts: Date.now(), grund: { ...(cur.grund || {}) } };
+    ['sp', 'hu', 'uvv', 'tacho', 'alle'].forEach(f => { data[f] = cur[f] || ''; });
+    if (mode === 'alle') { data.alle = 'ja'; data.grund.alle = grund; }
+    else { data[k] = mode === 'nie' ? 'nie' : v[k]; data.grund[k] = grund; }
+    Object.keys(data.grund).forEach(g => { if (!data.grund[g]) delete data.grund[g]; });
+    try { await S.store.savePruefSkip(cur.id && !S.vehicles.some(y => y.id === cur.id) ? cur.id : v.id, data); close(); showToast('Abgehakt'); }
+    catch (err) { if (err && err.code === 'permission-denied') { close(); adminRejected(); return; } $('sk-err').textContent = 'Speichern fehlgeschlagen'; }
+  };
+}
+async function unskipPruef(vid, k) {
+  const v = S.vehicles.find(x => x.id === vid), sk = v && skipFor(v); if (!sk) return;
+  const data = { code: sk.code || '', von: S.me || '', ts: Date.now(), grund: { ...(sk.grund || {}) } };
+  ['sp', 'hu', 'uvv', 'tacho', 'alle'].forEach(f => { data[f] = sk[f] || ''; });
+  data[k] = ''; delete data.grund[k];
+  try {
+    if (!['sp', 'hu', 'uvv', 'tacho', 'alle'].some(f => data[f])) await S.store.deletePruefSkip(sk.id);
+    else await S.store.savePruefSkip(sk.id, data);
+    showToast('Wird wieder angezeigt');
+  } catch (err) { if (err && err.code === 'permission-denied') { adminRejected(); return; } showToast('Konnte nicht gespeichert werden'); }
+}
 function renderPruef() {
   const pane = $('td-pane'); if (!pane) return;
-  const { ym, label } = pruefMonth(), items = pruefItems(), total = Object.values(items).reduce((n, l) => n + l.length, 0);
+  const { ym, label } = pruefMonth(), items = pruefItems(), total = PRUEF.reduce((n, [k]) => n + items[k].length, 0);
   const row = (v, k) => { const d = v[k], late = d.slice(0, 7) < ym;
     return `<div class="pf-row${late ? ' late' : ''}">
       <button type="button" class="td-veh-link pf-veh" data-act="todo-akte" data-id="${esc(v.id)}" title="Fahrzeugakte öffnen"><b>${esc(v.code || '—')}</b> <span>${esc(v.typ || '')}</span></button>
       <span class="pf-kz mono">${esc(v.kz || '')}</span>
       <span class="due ${dueState(d)}" title="${late ? 'überfällig' : 'fällig'}">${esc(fmtDay(d))}</span>
-      <button type="button" class="btn-sec pf-edit no-print" data-act="pruef-due" data-id="${esc(v.id)}" data-k="${k}" title="Neuen Termin eintragen">📅 Termin</button></div>`; };
+      <span class="pf-btns no-print"><button type="button" class="btn-sec pf-edit" data-act="pruef-due" data-id="${esc(v.id)}" data-k="${k}" title="Neuen Termin eintragen">📅 Termin</button><button type="button" class="btn-sec pf-edit pf-skip" data-act="pruef-skip" data-id="${esc(v.id)}" data-k="${k}" title="Abhaken ohne neuen Termin (abgemeldet, nicht prüfpflichtig …)">✓</button></span></div>`; };
+  // dauerhafte Ausnahmen aller Fahrzeuge + in dieser Ansicht abgehakte Termine
+  const perm = [], seen = new Set();
+  S.vehicles.forEach(v => { const sk = skipFor(v); if (!sk) return;
+    if (sk.alle) { perm.push({ v, k: 'alle', sk }); return; }
+    PRUEF.forEach(([k]) => { if (sk[k] === 'nie') perm.push({ v, k, sk }); }); });
+  const once = items._skipped.filter(x => x.st === 'termin');
+  const skRow = ({ v, k, sk }) => { const g = (sk.grund || {})[k];
+    return `<div class="pf-row pf-skrow"><button type="button" class="td-veh-link pf-veh" data-act="todo-akte" data-id="${esc(v.id)}"><b>${esc(v.code || '—')}</b> <span>${esc(v.typ || '')}</span></button>
+      <span class="pf-sktxt">${esc(skipText(sk, k))}${g ? ` · <i>${esc(g)}</i>` : ''}${sk.von ? ` <small>(${esc(sk.von)})</small>` : ''}</span>
+      <button type="button" class="btn-sec pf-edit no-print" data-act="pruef-unskip" data-id="${esc(v.id)}" data-k="${k}" title="Wieder in der Liste anzeigen">↺ Zurück</button></div>`; };
+  const skBox = (title, list) => list.length ? `<details class="box td-group pf-skbox no-print"${S.pfOpen && S.pfOpen[title] ? ' open' : ''} data-t="${esc(title)}"><summary class="td-gh"><b>${title}</b><span class="proto-meta">${list.length}</span></summary>${list.map(skRow).join('')}</details>` : '';
   pane.innerHTML = `<div class="td-bar pf-bar">
       <div class="pf-nav"><button type="button" class="btn-sec no-print" data-act="pruef-month" data-d="-1" aria-label="Vormonat">‹</button>
         <b class="pf-month">${esc(label)}</b>
@@ -2001,10 +2074,11 @@ function renderPruef() {
       ${S.pruefOff === 0 ? `<label class="pf-over no-print"><input type="checkbox" id="pf-over" ${S.pruefOver ? 'checked' : ''}><span>Überfällige aus Vormonaten mit anzeigen</span></label>` : ''}
       <button type="button" class="btn-sec no-print" data-act="pruef-print">🖨 Drucken</button>
     </div>
-    <p class="proto-meta no-print">${total ? `${total} offene Prüfung${total === 1 ? '' : 'en'}` : 'Keine offenen Prüfungen'} · Ist eine Prüfung gemacht, über „📅 Termin“ den nächsten Termin eintragen – dann verschwindet sie hier.</p>
+    <p class="proto-meta no-print">${total ? `${total} offene Prüfung${total === 1 ? '' : 'en'}` : 'Keine offenen Prüfungen'} · Ist eine Prüfung gemacht, über „📅 Termin“ den nächsten Termin eintragen. Abgemeldet oder nicht prüfpflichtig: mit „✓“ abhaken.</p>
     <div class="pf-grid">${PRUEF.map(([k, l]) => `<div class="box td-group pf-sec">
       <div class="td-gh"><b>${l}</b><span class="proto-meta">${items[k].length} offen</span></div>
-      ${items[k].length ? items[k].map(v => row(v, k)).join('') : `<div class="empty-note pf-empty">Keine ${l} fällig. 👍</div>`}</div>`).join('')}</div>`;
+      ${items[k].length ? items[k].map(v => row(v, k)).join('') : `<div class="empty-note pf-empty">Keine ${l} fällig. 👍</div>`}</div>`).join('')}</div>
+    <div class="pf-grid">${skBox('Abgehakt in dieser Ansicht', once.map(x => ({ ...x, sk: skipFor(x.v) })))}${skBox('Dauerhaft ausgenommen', perm)}</div>`;
 }
 function renderTodos() {
   const box = $('view-todo'); if (!box) return;
@@ -4510,6 +4584,8 @@ const actions = {
   'todo-add': () => addTodo(),
   'pruef-month': (el) => { S.pruefOff = +el.dataset.d === 0 ? 0 : S.pruefOff + (+el.dataset.d); renderTodos(); },
   'pruef-due': (el) => openDueDialog(el.dataset.id, el.dataset.k),
+  'pruef-skip': (el) => openSkipDialog(el.dataset.id, el.dataset.k),
+  'pruef-unskip': (el) => unskipPruef(el.dataset.id, el.dataset.k),
   'pruef-print': () => { document.body.classList.add('print-pruef'); const off = () => { document.body.classList.remove('print-pruef'); window.removeEventListener('afterprint', off); };
     window.addEventListener('afterprint', off); window.print(); setTimeout(off, 60000); },
   'akte-due': () => { if (S.openVehId && amAdmin()) openDueDialog(S.openVehId); },
@@ -4686,6 +4762,7 @@ let todoDictStop = null;
 $('view-todo').addEventListener('click', (e) => { const tb = e.target.closest('#td-tabs button');
   if (tb) { if (tb.dataset.tab !== S.todoTab) { S.todoTab = tb.dataset.tab; S.todoEditId = null; lsSet('kds_todo_tab', S.todoTab); $('view-todo').innerHTML = ''; renderTodos(); } return; }
   const f = e.target.closest('#td-filter button'); if (f) { S.todoFilter = f.dataset.f; S.todoEditId = null; renderTodoList(true); } });
+$('view-todo').addEventListener('toggle', (e) => { const d = e.target; if (d.classList && d.classList.contains('pf-skbox')) { S.pfOpen = S.pfOpen || {}; S.pfOpen[d.dataset.t] = d.open; } }, true);
 $('view-todo').addEventListener('change', (e) => { if (e.target.id === 'pf-over') { S.pruefOver = e.target.checked; lsSet('kds_pruef_over', S.pruefOver ? '1' : ''); renderTodos(); } });
 $('view-todo').addEventListener('input', (e) => { if (e.target.id === 'td-veh') updateTodoHint(); if (e.target.id === 'td-q') { S.todoQ = e.target.value; renderTodoList(); } });
 $('view-todo').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && e.target.id === 'td-text') { e.preventDefault(); addTodo(); }

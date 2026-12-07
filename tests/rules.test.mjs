@@ -233,6 +233,14 @@ await t('Mitarbeiter trägt KEIN To-Do ein', assertFails(setDoc(td(brA, 't5'), {
 await t('Mitarbeiter hakt NICHT ab', assertFails(setDoc(td(brA, 't1'), { ...tdo, done: false })));
 await t('Mitarbeiter löscht NICHT', assertFails(deleteDoc(td(brA, 't1'))));
 await t('Admin löscht To-Do', assertSucceeds(deleteDoc(td(seA, 't1'))));
+const ps = (db, id) => doc(db, 'workshops', W5, 'pruefskip', id);
+await t('Admin hakt Prüfung ab', assertSucceeds(setDoc(ps(seA, 'v1'), { code: '063', tacho: 'nie', hu: '2025-01-01', grund: { tacho: 'Selbstfahrende Arbeitsmaschine' }, von: 'SE', ts: 1 })));
+await t('Admin liest abgehakte Prüfungen', assertSucceeds(getDoc(ps(seA, 'v1'))));
+await t('Unbekanntes Feld in Prüf-Abhaken abgelehnt', assertFails(setDoc(ps(seA, 'v2'), { code: '1', foo: 'x' })));
+await t('Mitarbeiter liest abgehakte Prüfungen NICHT', assertFails(getDoc(ps(brA, 'v1'))));
+await t('Mitarbeiter hakt Prüfung NICHT ab', assertFails(setDoc(ps(brA, 'v3'), { code: '1', sp: 'nie' })));
+await t('Mitarbeiter löscht Prüf-Abhaken NICHT', assertFails(deleteDoc(ps(brA, 'v1'))));
+await t('Admin nimmt Abhaken zurück', assertSucceeds(deleteDoc(ps(seA, 'v1'))));
 await t('Mitarbeiter lädt Datei-Stück hoch', assertSucceeds(setDoc(ak(brA, 'dateien', 'f1', 'teile', '0000'), { data: 'AAAA', n: 0 })));
 await t('Mitarbeiter legt Datei an', assertSucceeds(setDoc(ak(brA, 'dateien', 'f1'), { kind: 'bild', name: 'a.jpg', uid: 'br', chunks: 1, ts: 1 })));
 await t('Stück nach Fertigstellung nicht mehr anhängen', assertFails(setDoc(ak(brA, 'dateien', 'f1', 'teile', '0001'), { data: 'BBBB', n: 1 })));

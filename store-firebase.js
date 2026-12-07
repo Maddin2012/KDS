@@ -465,6 +465,13 @@ export function createCloudStore(cfg) {
     newTodoId() { return doc(sub('todos')).id; },
     saveTodo(id, data) { return track(setDoc(doc(db, 'workshops', wid, 'todos', id), { ...data, updatedAt: Date.now() })); },
     deleteTodo(id) { return track(deleteDoc(doc(db, 'workshops', wid, 'todos', id))); },
+    /* ---------- Prüfungen abgehakt: pruefskip/{vid} ---------- */
+    onPruefSkip(cb, onErr) {
+      return onSnapshot(sub('pruefskip'), (qs) => { const l = []; qs.forEach(d => l.push({ ...d.data(), id: d.id })); cb(l); },
+        (err) => { console.error(err); if (onErr) onErr(err); });
+    },
+    savePruefSkip(vid, data) { return track(setDoc(doc(db, 'workshops', wid, 'pruefskip', vid), { ...data, updatedAt: Date.now() })); },
+    deletePruefSkip(vid) { return track(deleteDoc(doc(db, 'workshops', wid, 'pruefskip', vid))); },
     /* ---------- Fahrzeugakte: akten/{vid} (Ersatzteile, Ölsorten), Notizen, Dateien ---------- */
     onAkte(vid, cb) {
       return onSnapshot(doc(db, 'workshops', wid, 'akten', vid), (s) => cb(s.exists() ? s.data() : {}), (err) => { console.error(err); cb({}); });

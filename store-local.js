@@ -163,6 +163,12 @@ export function createLocalStore() {
       write('kds_local_todos', l); (this._todoSubs || []).forEach(f => f(l)); },
     async deleteTodo(id) { const l = read('kds_local_todos', []).filter(x => x.id !== id); write('kds_local_todos', l); (this._todoSubs || []).forEach(f => f(l)); },
 
+    /* ---------- Prüfungen abgehakt ---------- */
+    onPruefSkip(cb) { (this._skipSubs = this._skipSubs || new Set()).add(cb); cb(read('kds_local_pruefskip', [])); return () => this._skipSubs.delete(cb); },
+    async savePruefSkip(vid, data) { const l = read('kds_local_pruefskip', []).filter(x => x.id !== vid); l.push({ ...data, id: vid, updatedAt: Date.now() });
+      write('kds_local_pruefskip', l); (this._skipSubs || []).forEach(f => f(l)); },
+    async deletePruefSkip(vid) { const l = read('kds_local_pruefskip', []).filter(x => x.id !== vid); write('kds_local_pruefskip', l); (this._skipSubs || []).forEach(f => f(l)); },
+
     /* ---------- Werkstattaufträge ---------- */
     onOrders(cb) { orderSubs.add(cb); emitOrders(); return () => orderSubs.delete(cb); },
     async nextOrderNr(key) { const c = read(K_COUNT, {}); c[key] = (c[key] || 0) + 1; write(K_COUNT, c); return c[key]; },
