@@ -1156,7 +1156,7 @@ function queueArtSave() {
   const el = $('a-saved'); if (el) el.textContent = 'wird gespeichert …';
   clearTimeout(artSaveTimer); artSaveTimer = setTimeout(saveArtNow, 600);
 }
-function saveArtNow(force) {
+function saveArtNow() {
   clearTimeout(artSaveTimer); artSaveTimer = null;
   const x = S.artEdit;
   if (!x || !S.artDirty || !amAdmin()) return;
@@ -1167,19 +1167,22 @@ function saveArtNow(force) {
   d.suppliers = x.suppliers.map(s => ({ name: String(s.name || '').trim(), bestellNr: String(s.bestellNr || '').trim(), gebinde: String(s.gebinde || '').trim(), preis: num(s.preis) }));
   ['sku', 'barcode', 'name', 'gebinde', 'notes'].forEach(f => { d[f] = String(d[f] || '').trim(); });
   const local = S.articles.find(y => y.id === x.id);
-  // Preis erst übernehmen, wenn das Feld verlassen wurde (sonst landen „9“, „95“ … in der Preis-Historie)
-  const pe = document.activeElement;
-  if (!force && pe && pe.dataset && pe.dataset.af === 'preis' && $('view-article').contains(pe)) { if (local) d.preis = num(local.preis); else delete d.preis; }
-  else if (local && d.preis !== num(local.preis)) {
-    const hist = Array.isArray(local.preisHistorie) ? local.preisHistorie : [];
-    d.preisHistorie = [...hist, { alt: num(local.preis), preis: d.preis, ts: Date.now(), von: S.me || '' }].slice(-200);
+  // Preis-Historie: Änderungen derselben Person innerhalb von 3 Minuten werden zu EINEM Eintrag zusammengefasst
+  // (beim Tippen entstehen sonst „9“, „95“ … als eigene Einträge)
+  if (local && d.preis !== num(local.preis)) {
+    const hist = Array.isArray(local.preisHistorie) ? local.preisHistorie.slice() : [], last = hist[hist.length - 1], now = Date.now();
+    if (last && last.von === (S.me || '') && now - (last.ts || 0) < 180000) {
+      hist.pop();
+      if (num(last.alt) !== d.preis) hist.push({ ...last, preis: d.preis, ts: now });   // zurück auf den alten Preis → Eintrag entfällt
+    } else hist.push({ alt: num(local.preis), preis: d.preis, ts: now, von: S.me || '' });
+    d.preisHistorie = hist.slice(-200);
   }
   if (local) Object.assign(local, d);
   S.store.saveArticle(x.id, d, S.me, false)
     .then(() => { const el = $('a-saved'); if (el && !S.artDirty) el.textContent = 'gespeichert ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); })
     .catch((err) => { if (err && err.code === 'permission-denied') adminRejected(); else { S.artDirty = true; setTimeout(saveArtNow, 3000); } });
 }
-function flushArtSave() { if (artSaveTimer || S.artDirty) saveArtNow(true); }
+function flushArtSave() { if (artSaveTimer) saveArtNow(); }
 
 async function doBooking(typ, quick) {
   const x = quick ? S.articles.find(y => y.id === S.expandedArt) : S.artEdit; if (!x) return;
