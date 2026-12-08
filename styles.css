@@ -1470,3 +1470,13 @@
   .art-img-btns { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-top:10px }
   .art-img-btn { margin:0; cursor:pointer }
   @media print { .art-img { width:160px; height:160px } }
+
+  /* Lagerartikel: Preisentwicklung */
+  .ph-sum { display:flex; flex-wrap:wrap; align-items:baseline; gap:6px 16px; margin-bottom:8px }
+  .ph-sum b { font-family:'IBM Plex Mono',monospace; font-size:1.15em }
+  .ph-tot { font-weight:700 } .ph-tot.up, .ph-up { color:#b42318 } .ph-tot.down, .ph-down { color:var(--done) }
+  .ph-chart { width:100%; height:110px; display:block; background:var(--surface-2, transparent); border-bottom:1px solid var(--line) }
+  .ph-wrap { position:relative; margin-bottom:10px; padding-left:86px }
+  .ph-max, .ph-min { position:absolute; left:0; font-size:12px; color:var(--muted); background:var(--surface); padding:0 4px; border-radius:4px; font-family:'IBM Plex Mono',monospace }
+  .ph-max { top:-2px } .ph-min { bottom:2px }
+  .ph-table td.mono, .ph-table th { white-space:nowrap }

@@ -998,11 +998,17 @@ function renderArticle() {
     </div>
 
     <div class="box">
+      <div class="sec-title"><div class="title-left"><span>Preisentwicklung</span></div></div>
+      <div id="a-prices"></div>
+    </div>
+
+    <div class="box">
       <div class="sec-title"><div class="title-left"><span>Historie</span></div></div>
       <div id="a-history"></div>
     </div>`;
   renderArtCards();
   renderArtImages();
+  renderPriceHist();
   renderHistory();
   renderChrome();
   $('view-article').querySelectorAll('.o-ta').forEach(autoSize);
@@ -1016,6 +1022,39 @@ function renderArtCards() {
       <div class="art-card"><label>Mindestbestand</label><b>${esc(fmtNum(x.minBestand))}</b><span>${esc(x.einheit)}</span></div>
       <div class="art-card"><label>Einzelpreis</label><b>${esc(fmtEuro(x.preis))}</b><span>je ${esc(x.einheit)}</span></div>
       <div class="art-card"><label>Gesamtwert</label><b>${esc(fmtEuro(num(live.bestand) * num(x.preis)))}</b><span>&nbsp;</span></div>`;
+}
+/* Preis-Historie: jede Änderung des Einzelpreises (alt → neu, wann, wer) */
+function renderPriceHist() {
+  const box = $('a-prices'), x = S.artEdit; if (!box || !x) return;
+  const live = S.articles.find(y => y.id === x.id) || {}, h = Array.isArray(live.preisHistorie) ? live.preisHistorie : [];
+  const cur = num(live.preis), unit = esc(x.einheit || 'Stk.');
+  if (!h.length) { box.innerHTML = `<p class="proto-meta">Aktueller Preis ${esc(fmtEuro(cur))} je ${unit}. Noch keine Preisänderung erfasst – ab jetzt wird jede Änderung hier festgehalten.</p>`; return; }
+  const pct = (e) => e.alt ? ((e.preis - e.alt) / e.alt * 100) : null;
+  const first = h.find(e => e.alt) || h[0], start = first.alt || first.preis, total = start ? (cur - start) / start * 100 : null;
+  // kleiner Verlauf als Linie (Startpreis + jede Änderung)
+  const pts = [...(h[0].alt ? [{ ts: h[0].ts - 1, p: h[0].alt }] : []), ...h.map(e => ({ ts: e.ts, p: e.preis }))].filter(q => q.p > 0);
+  let chart = '';
+  if (pts.length >= 2) {
+    const W = 600, H = 120, P = 8, min = Math.min(...pts.map(q => q.p)), max = Math.max(...pts.map(q => q.p)), rng = max - min || 1;
+    const X = (i) => P + i * (W - 2 * P) / (pts.length - 1), Y = (p) => H - P - (p - min) / rng * (H - 2 * P);
+    const line = pts.map((q, i) => (i ? 'H' + X(i).toFixed(1) + 'V' : 'M' + X(i).toFixed(1) + ',') + Y(q.p).toFixed(1)).join('');
+    // Punkte als runde Linienenden – bleiben rund, auch wenn die Grafik in die Breite gezogen wird
+    chart = `<div class="ph-wrap"><svg class="ph-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Preisverlauf"><path d="${line}" fill="none" stroke="var(--orange)" stroke-width="2.5" vector-effect="non-scaling-stroke"/>
+      ${pts.map((q, i) => `<path d="M${X(i).toFixed(1)},${Y(q.p).toFixed(1)}h0" stroke="var(--orange)" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke"><title>${esc(fmtEuro(q.p))}</title></path>`).join('')}</svg>
+      <span class="ph-max">${esc(fmtEuro(max))}</span><span class="ph-min">${esc(fmtEuro(min))}</span></div>`;
+  }
+  const sign = (v, f) => (v > 0 ? '+' : v < 0 ? '−' : '±') + f(Math.abs(v));
+  box.innerHTML = `<div class="ph-sum"><span>Aktuell <b>${esc(fmtEuro(cur))}</b> je ${unit}</span>
+      ${total !== null && h.some(e => e.alt) ? `<span class="ph-tot ${total > 0 ? 'up' : total < 0 ? 'down' : ''}">seit ${esc(new Date(first.ts).toLocaleDateString('de-DE'))}: ${esc(sign(total, v => v.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' %'))}</span>` : ''}
+      <span class="proto-meta">${h.length} Änderung${h.length === 1 ? '' : 'en'}</span></div>
+    ${chart}
+    <table class="service-table ph-table"><thead><tr><th>Datum</th><th>Alter Preis</th><th>Neuer Preis</th><th>Änderung</th><th>Wer</th></tr></thead>
+    <tbody>${h.slice().reverse().map(e => { const d = e.preis - (e.alt || 0), p = pct(e);
+      return `<tr><td data-l="Datum">${esc(new Date(e.ts).toLocaleDateString('de-DE'))}</td>
+        <td data-l="Alter Preis" class="mono">${e.alt ? esc(fmtEuro(e.alt)) : '—'}</td>
+        <td data-l="Neuer Preis" class="mono"><b>${esc(fmtEuro(e.preis))}</b></td>
+        <td data-l="Änderung" class="mono ${!e.alt ? '' : d > 0 ? 'ph-up' : d < 0 ? 'ph-down' : ''}">${e.alt ? esc(sign(d, fmtEuro)) + (p !== null ? ` (${esc(sign(p, v => v.toLocaleString('de-DE', { maximumFractionDigits: 1 }) + ' %'))})` : '') : 'erstmals festgelegt'}</td>
+        <td data-l="Wer">${esc(e.von || '')}</td></tr>`; }).join('')}</tbody></table>`;
 }
 /* Fotos im Bereich „Bemerkungen / Hinweise“ (z. B. Typenschild) */
 function renderArtImages() {
@@ -1117,7 +1156,7 @@ function queueArtSave() {
   const el = $('a-saved'); if (el) el.textContent = 'wird gespeichert …';
   clearTimeout(artSaveTimer); artSaveTimer = setTimeout(saveArtNow, 600);
 }
-function saveArtNow() {
+function saveArtNow(force) {
   clearTimeout(artSaveTimer); artSaveTimer = null;
   const x = S.artEdit;
   if (!x || !S.artDirty || !amAdmin()) return;
@@ -1127,12 +1166,20 @@ function saveArtNow() {
   d.minBestand = num(d.minBestand); d.preis = num(d.preis);
   d.suppliers = x.suppliers.map(s => ({ name: String(s.name || '').trim(), bestellNr: String(s.bestellNr || '').trim(), gebinde: String(s.gebinde || '').trim(), preis: num(s.preis) }));
   ['sku', 'barcode', 'name', 'gebinde', 'notes'].forEach(f => { d[f] = String(d[f] || '').trim(); });
-  const local = S.articles.find(y => y.id === x.id); if (local) Object.assign(local, d);
+  const local = S.articles.find(y => y.id === x.id);
+  // Preis erst übernehmen, wenn das Feld verlassen wurde (sonst landen „9“, „95“ … in der Preis-Historie)
+  const pe = document.activeElement;
+  if (!force && pe && pe.dataset && pe.dataset.af === 'preis' && $('view-article').contains(pe)) { if (local) d.preis = num(local.preis); else delete d.preis; }
+  else if (local && d.preis !== num(local.preis)) {
+    const hist = Array.isArray(local.preisHistorie) ? local.preisHistorie : [];
+    d.preisHistorie = [...hist, { alt: num(local.preis), preis: d.preis, ts: Date.now(), von: S.me || '' }].slice(-200);
+  }
+  if (local) Object.assign(local, d);
   S.store.saveArticle(x.id, d, S.me, false)
     .then(() => { const el = $('a-saved'); if (el && !S.artDirty) el.textContent = 'gespeichert ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }); })
     .catch((err) => { if (err && err.code === 'permission-denied') adminRejected(); else { S.artDirty = true; setTimeout(saveArtNow, 3000); } });
 }
-function flushArtSave() { if (artSaveTimer) saveArtNow(); }
+function flushArtSave() { if (artSaveTimer || S.artDirty) saveArtNow(true); }
 
 async function doBooking(typ, quick) {
   const x = quick ? S.articles.find(y => y.id === S.expandedArt) : S.artEdit; if (!x) return;
@@ -5200,7 +5247,7 @@ async function start() {
       const ae = document.activeElement;
       const typing = ae && $('view-article').contains(ae) && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName);
       if (!S.artDirty && !typing && !$('confirm-modal-overlay').classList.contains('show')) { S.artEdit = normalizeArticle(live); renderArticle(); }
-      else renderArtCards();   // nur Bestand/Ampel aktualisieren, ohne die Eingabe zu stören
+      else { renderArtCards(); renderPriceHist(); }   // nur Bestand/Ampel/Preise aktualisieren, ohne die Eingabe zu stören
     }
   }, (err) => {
     S.lagerError = err && err.code === 'permission-denied' ? 'rules' : 'other';
