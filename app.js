@@ -795,9 +795,13 @@ function manageLagerorte() {
 
 /* ---------- Ein Artikel ---------- */
 let unsubBookings = null;
-function closeArticleSubs() { if (unsubBookings) { unsubBookings(); unsubBookings = null; } S.openArticleId = S.view === 'article' ? S.openArticleId : null; }
+let unsubArtImg = null;
+function closeArticleSubs() { if (unsubBookings) { unsubBookings(); unsubBookings = null; } if (unsubArtImg) { unsubArtImg(); unsubArtImg = null; S.artImages = []; S.artImagesFor = null; } S.openArticleId = S.view === 'article' ? S.openArticleId : null; }
 function subscribeBookings(aid) {
   if (unsubBookings) unsubBookings();
+  if (unsubArtImg) unsubArtImg();
+  S.artImages = []; S.artImagesFor = aid;
+  unsubArtImg = S.store.onArtImages ? S.store.onArtImages(aid, (l) => { if (S.artImagesFor !== aid) return; S.artImages = l; if (S.view === 'article' && S.openArticleId === aid) renderArtImages(); }) : null;
   S.bookings = [];
   unsubBookings = S.store.onBookings(aid, (list) => { S.bookings = list; if (S.view === 'article' && S.openArticleId === aid) renderHistory(); if (S.view === 'stock' && S.expandedArt === aid) renderQuickHist(); });
 }
@@ -986,6 +990,11 @@ function renderArticle() {
     <div class="box">
       <div class="sec-title"><div class="title-left"><span>Bemerkungen / Hinweise</span></div>${admin && SpeechRec ? '<button class="scan-btn sm mic-btn no-print" data-act="dictate-field" data-target="notes" type="button" title="Diktieren">🎤</button>' : ''}</div>
       <textarea class="o-ta o-notes" data-af="notes" rows="3" ${dis} placeholder="Spezifikation, Freigaben, Ersatz-Teilenummern …">${esc(x.notes)}</textarea>
+      <div class="art-imgs" id="art-imgs"></div>
+      ${admin ? `<div class="art-img-btns no-print">
+        <label class="btn-sec art-img-btn">📷 Foto aufnehmen<input type="file" accept="image/*" capture="environment" class="art-img-in" hidden></label>
+        <label class="btn-sec art-img-btn">🖼 Bild auswählen<input type="file" accept="image/*" multiple class="art-img-in" hidden></label>
+        <span class="proto-meta" id="art-img-up"></span></div>` : ''}
     </div>
 
     <div class="box">
@@ -993,6 +1002,7 @@ function renderArticle() {
       <div id="a-history"></div>
     </div>`;
   renderArtCards();
+  renderArtImages();
   renderHistory();
   renderChrome();
   $('view-article').querySelectorAll('.o-ta').forEach(autoSize);
@@ -1006,6 +1016,55 @@ function renderArtCards() {
       <div class="art-card"><label>Mindestbestand</label><b>${esc(fmtNum(x.minBestand))}</b><span>${esc(x.einheit)}</span></div>
       <div class="art-card"><label>Einzelpreis</label><b>${esc(fmtEuro(x.preis))}</b><span>je ${esc(x.einheit)}</span></div>
       <div class="art-card"><label>Gesamtwert</label><b>${esc(fmtEuro(num(live.bestand) * num(x.preis)))}</b><span>&nbsp;</span></div>`;
+}
+/* Fotos im Bereich „Bemerkungen / Hinweise“ (z. B. Typenschild) */
+function renderArtImages() {
+  const box = $('art-imgs'); if (!box) return;
+  const l = S.artImages || [];
+  box.innerHTML = l.map(b => `<button type="button" class="art-img" data-act="art-img-view" data-id="${esc(b.id)}" title="${esc(b.name || 'Foto')} – vergrößern">
+      <img src="${esc(b.thumb || b.data)}" alt="${esc(b.name || 'Foto')}" loading="lazy">${b._pending ? '<span class="art-img-p">…</span>' : ''}</button>`).join('');
+  box.classList.toggle('hidden', !l.length);
+}
+async function uploadArtImages(files) {
+  const aid = S.openArticleId; if (!aid || !amAdmin()) return;
+  const up = (t) => { const el = $('art-img-up'); if (el) el.textContent = t; };
+  let n = 0;
+  for (const file of files) {
+    try {
+      if (!file.type.startsWith('image/')) throw new Error(`„${file.name}“ ist kein Bild`);
+      up('Foto wird gespeichert …');
+      const im = await loadImg(file);
+      // Typenschild soll lesbar bleiben: möglichst groß, aber unter der Dokumentgrenze (~1 MB)
+      let data = '';
+      for (const [max, q] of [[2200, 0.85], [1800, 0.82], [1500, 0.78], [1200, 0.72], [1000, 0.65]]) { data = scaleImg(im, max, q); if (data.length < 950000) break; }
+      if (data.length >= 950000) throw new Error('Foto ist zu groß');
+      await S.store.addArtImage(aid, { data, thumb: scaleImg(im, 360, 0.7), name: (file.name || 'Foto').replace(/\.[^.]+$/, '').slice(0, 80) || 'Foto',
+        von: S.me || '', uid: S.store.uid || '', ts: Date.now() });
+      n++;
+    } catch (e) { if (e && e.code === 'permission-denied') { adminRejected(); break; } showToast((e && e.message) || 'Foto konnte nicht gespeichert werden'); }
+  }
+  up(''); if (n) showToast(n === 1 ? 'Foto gespeichert' : n + ' Fotos gespeichert');
+}
+function viewArtImage(bid) {
+  const b = (S.artImages || []).find(x => x.id === bid), aid = S.openArticleId; if (!b) return;
+  const ov = $('setup'), x = S.artEdit || {};
+  const fname = ((x.name || 'Artikel') + ' ' + (b.name || 'Foto')).replace(/[^\w\-äöüÄÖÜß ]+/g, '').trim().replace(/\s+/g, '_') + '.jpg';
+  ov.innerHTML = `<div class="setup-card ak-lb"><img src="${esc(b.data)}" alt="${esc(b.name || 'Foto')}">
+    <p class="proto-meta" style="text-align:center;margin:8px 0 0">${esc(b.von || '')}${b.ts ? ' · ' + esc(tdTs(b.ts)) : ''}</p>
+    <div class="setup-back" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><a class="link-btn" href="${esc(b.data)}" download="${esc(fname)}">Herunterladen</a>
+      ${amAdmin() ? '<button class="link-btn" data-v="del" type="button" style="color:#b42318">Foto löschen</button>' : ''}
+      <button class="link-btn" data-v="close" type="button">Schließen</button></div></div>`;
+  ov.classList.remove('hidden');
+  const close = () => { ov.classList.add('hidden'); ov.onclick = null; };
+  ov.onclick = async (e) => {
+    if (e.target === ov || e.target.closest('[data-v="close"]')) { close(); return; }
+    if (e.target.closest('[data-v="del"]')) {
+      close();
+      if (!(await confirmModal('Dieses Foto wirklich löschen?', 'Löschen'))) return;
+      try { await S.store.deleteArtImage(aid, bid); showToast('Foto gelöscht'); }
+      catch (err) { if (err && err.code === 'permission-denied') adminRejected(); else showToast('Löschen fehlgeschlagen'); }
+    }
+  };
 }
 function renderHistory() {
   const box = $('a-history'); if (!box) return;
@@ -4575,6 +4634,7 @@ const actions = {
   'book-fix': () => doInventur(),
   'delete-article': () => deleteArticle(),
   'add-supplier': () => { if (!amAdmin()) return; S.artEdit.suppliers.push({ name: '', bestellNr: '', gebinde: '', preis: '' }); renderArticle(); queueArtSave(); },
+  'art-img-view': (el) => viewArtImage(el.dataset.id),
   'del-supplier': (btn) => { if (!amAdmin()) return; S.artEdit.suppliers.splice(+btn.dataset.idx, 1); renderArticle(); queueArtSave(); },
   'order-stock-add': () => openOrderStockPicker(),
   'order-add-service': () => addServiceToOrder(),
@@ -4761,6 +4821,7 @@ let todoDictStop = null;
 $('view-todo').addEventListener('click', (e) => { const tb = e.target.closest('#td-tabs button');
   if (tb) { if (tb.dataset.tab !== S.todoTab) { S.todoTab = tb.dataset.tab; S.todoEditId = null; lsSet('kds_todo_tab', S.todoTab); $('view-todo').innerHTML = ''; renderTodos(); } return; }
   const f = e.target.closest('#td-filter button'); if (f) { S.todoFilter = f.dataset.f; S.todoEditId = null; renderTodoList(true); } });
+$('view-article').addEventListener('change', (e) => { const f = e.target.closest && e.target.closest('.art-img-in'); if (f && f.files && f.files.length) { const l = [...f.files]; f.value = ''; uploadArtImages(l); } });
 $('view-todo').addEventListener('toggle', (e) => { const d = e.target; if (d.classList && d.classList.contains('pf-skbox')) { S.pfOpen = S.pfOpen || {}; S.pfOpen[d.dataset.t] = d.open; } }, true);
 $('view-todo').addEventListener('change', (e) => { if (e.target.id === 'pf-over') { S.pruefOver = e.target.checked; lsSet('kds_pruef_over', S.pruefOver ? '1' : ''); renderTodos(); } });
 $('view-todo').addEventListener('input', (e) => { if (e.target.id === 'td-veh') updateTodoHint(); if (e.target.id === 'td-q') { S.todoQ = e.target.value; renderTodoList(); } });

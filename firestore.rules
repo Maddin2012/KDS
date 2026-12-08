@@ -194,6 +194,17 @@ service cloud.firestore {
           allow update: if false;
           allow delete: if isAdmin(wid);
         }
+
+        // Fotos (z. B. Typenschild) als verkleinertes JPEG direkt im Dokument
+        match /bilder/{bid} {
+          allow read: if isMember(wid);
+          allow create: if isAdmin(wid)
+            && request.resource.data.data is string && request.resource.data.data.size() < 1000000
+            && request.resource.data.data.matches('^data:image/jpeg;base64,.*')
+            && request.resource.data.get('thumb', '') is string && request.resource.data.get('thumb', '').size() < 120000;
+          allow update: if false;
+          allow delete: if isAdmin(wid);
+        }
       }
 
       // Lager-Einstellungen (Kategorien, Lagerorte): lesen alle, ändern Admins.

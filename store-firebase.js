@@ -363,8 +363,9 @@ export function createCloudStore(cfg) {
     async deleteArticle(id) {
       if (!navigator.onLine) throw new Error('Zum Löschen wird Internet gebraucht.');
       const qs = await getDocs(collection(db, 'workshops', wid, 'artikel', id, 'buchungen'));
+      const bs = await getDocs(collection(db, 'workshops', wid, 'artikel', id, 'bilder'));
       const b = writeBatch(db);
-      qs.forEach(d => b.delete(d.ref));
+      qs.forEach(d => b.delete(d.ref)); bs.forEach(d => b.delete(d.ref));
       b.delete(doc(db, 'workshops', wid, 'artikel', id));
       return track(b.commit());
     },
@@ -394,6 +395,13 @@ export function createCloudStore(cfg) {
       const qs = await getDocs(collection(db, 'workshops', wid, 'artikel', aid, 'buchungen'));
       const l = []; qs.forEach(d => l.push({ ...d.data(), id: d.id, aid })); return l;
     },
+    /* Fotos eines Artikels: artikel/{aid}/bilder/{bid} */
+    onArtImages(aid, cb) {
+      const q = query(collection(db, 'workshops', wid, 'artikel', aid, 'bilder'), orderBy('ts', 'asc'), limit(30));
+      return onSnapshot(q, (qs) => { const l = []; qs.forEach(d => l.push({ ...d.data(), id: d.id })); cb(l); }, (err) => console.error(err));
+    },
+    addArtImage(aid, data) { return track(setDoc(doc(collection(db, 'workshops', wid, 'artikel', aid, 'bilder')), data)); },
+    deleteArtImage(aid, bid) { return track(deleteDoc(doc(db, 'workshops', wid, 'artikel', aid, 'bilder', bid))); },
     onBookings(aid, cb) {
       const q = query(collection(db, 'workshops', wid, 'artikel', aid, 'buchungen'), orderBy('ts', 'desc'), limit(100));
       return onSnapshot(q, (qs) => { const l = []; qs.forEach(d => l.push({ ...d.data(), id: d.id })); cb(l); }, (err) => console.error(err));

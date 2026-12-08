@@ -130,6 +130,7 @@ export function createLocalStore() {
     async deleteArticle(id) {
       write(K_ART, read(K_ART, []).filter(a => a.id !== id));
       const b = read(K_BOOK, {}); delete b[id]; write(K_BOOK, b); emitArt();
+      const im = read('kds_local_artimg', {}); delete im[id]; write('kds_local_artimg', im);
     },
     async book(aid, { typ, menge, grund, oid, vehId }, by) {
       const list = read(K_ART, []); const a = list.find(x => x.id === aid);
@@ -147,6 +148,11 @@ export function createLocalStore() {
       return neu;
     },
     async getBookings(aid) { return (read(K_BOOK, {})[aid] || []).map(x => ({ ...x, aid })); },
+    onArtImages(aid, cb) { const x = { aid, cb }; (this._imgSubs = this._imgSubs || new Set()).add(x); cb(read('kds_local_artimg', {})[aid] || []); return () => this._imgSubs.delete(x); },
+    async addArtImage(aid, data) { const all = read('kds_local_artimg', {}); (all[aid] = all[aid] || []).push({ ...data, id: 'i' + Date.now().toString(36) });
+      write('kds_local_artimg', all); (this._imgSubs || []).forEach(x => x.aid === aid && x.cb(all[aid])); },
+    async deleteArtImage(aid, bid) { const all = read('kds_local_artimg', {}); all[aid] = (all[aid] || []).filter(x => x.id !== bid);
+      write('kds_local_artimg', all); (this._imgSubs || []).forEach(x => x.aid === aid && x.cb(all[aid])); },
     onBookings(aid, cb) { const x = { aid, cb }; bookSubs.add(x); cb(read(K_BOOK, {})[aid] || []); return () => bookSubs.delete(x); },
     onRunning(cb) { this._runSubs = this._runSubs || new Set(); this._runSubs.add(cb); cb(read('kds_local_running', [])); return () => this._runSubs.delete(cb); },
     async publishRunning(cat, data) { const l = read('kds_local_running', []).filter(x => x.cat !== cat); l.push({ ...data, cat, uid: 'local', id: 'local_' + cat, ts: Date.now() }); write('kds_local_running', l); (this._runSubs || []).forEach(f => f(l)); },

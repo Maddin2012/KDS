@@ -233,6 +233,16 @@ await t('Mitarbeiter trägt KEIN To-Do ein', assertFails(setDoc(td(brA, 't5'), {
 await t('Mitarbeiter hakt NICHT ab', assertFails(setDoc(td(brA, 't1'), { ...tdo, done: false })));
 await t('Mitarbeiter löscht NICHT', assertFails(deleteDoc(td(brA, 't1'))));
 await t('Admin löscht To-Do', assertSucceeds(deleteDoc(td(seA, 't1'))));
+// ---------- Artikel-Fotos ----------
+const abi = (db, id) => doc(db, 'workshops', W5, 'artikel', 'fotoA', 'bilder', id);
+const jpg = 'data:image/jpeg;base64,' + 'A'.repeat(2000);
+await t('Admin legt Artikel für Foto an', assertSucceeds(setDoc(doc(seA, 'workshops', W5, 'artikel', 'fotoA'), { name: 'Filter', bestand: 0 })));
+await t('Admin speichert Artikel-Foto', assertSucceeds(setDoc(abi(seA, 'b1'), { data: jpg, thumb: jpg, name: 'Typenschild', von: 'SE', ts: 1 })));
+await t('Mitarbeiter sieht Artikel-Foto', assertSucceeds(getDoc(abi(brA, 'b1'))));
+await t('Mitarbeiter speichert KEIN Artikel-Foto', assertFails(setDoc(abi(brA, 'b2'), { data: jpg, von: 'BR', ts: 1 })));
+await t('Kein Bild (falscher Inhalt) abgelehnt', assertFails(setDoc(abi(seA, 'b3'), { data: 'hallo', ts: 1 })));
+await t('Mitarbeiter löscht Artikel-Foto NICHT', assertFails(deleteDoc(abi(brA, 'b1'))));
+await t('Admin löscht Artikel-Foto', assertSucceeds(deleteDoc(abi(seA, 'b1'))));
 const ps = (db, id) => doc(db, 'workshops', W5, 'pruefskip', id);
 await t('Admin hakt Prüfung ab', assertSucceeds(setDoc(ps(seA, 'v1'), { code: '063', tacho: 'nie', hu: '2025-01-01', grund: { tacho: 'Selbstfahrende Arbeitsmaschine' }, von: 'SE', ts: 1 })));
 await t('Admin liest abgehakte Prüfungen', assertSucceeds(getDoc(ps(seA, 'v1'))));
