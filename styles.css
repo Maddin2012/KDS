@@ -19,7 +19,7 @@
   table { width:100%; border-collapse:collapse }
 
   /* Layout mit Flexbox für flüssiges Wegsliden */
-  .app { display:flex; min-height:100vh; overflow-x:hidden }
+  .app { display:flex; min-height:100vh; overflow-x:hidden; overflow-x:clip }   /* clip: kein eigener Scrollbereich → Seitenleiste bleibt beim Scrollen stehen (sticky) */
 
   /* ---------- Sidebar ---------- */
   .side {
