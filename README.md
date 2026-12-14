@@ -81,7 +81,7 @@ Ein Gerät bleibt angemeldet, bis es ein anderes Kürzel wählt.
 > Kombinationen durchprobiert, schützt sie nicht vollständig – längere PINs
 > (bis 12 Ziffern) sind möglich.
 
-**Werkstattaufträge.** Seitenleiste → *Werkstatt* → **Aufträge**: „+ Neuer
+**Werkstattaufträge.** Seitenleiste → **Werkstattaufträge**: „+ Neuer
 Auftrag“ → Fahrzeug aus dem Fuhrpark wählen (oder frei eintragen). Die Nummer wird
 fortlaufend vergeben (`<Fahrzeug-ID>-<JJJJMMTT>-<lfd. Nr.>`, braucht Internet).
 Im Auftrag: Status *Offen / In Arbeit / Abgeschlossen*, Km, Std. OW/UW, Datum,
@@ -128,7 +128,7 @@ geschafft, Stunden, Summe je Gruppe) – Fahrzeug antippen öffnet die Fahrzeuga
 
 **FIN / Werk-Nr. kopieren.** Im Fuhrpark und in der Fahrzeugakte steht neben FIN und Werk-Nr. je ein Knopf ⧉, der den Wert in die Zwischenablage kopiert.
 
-**To-Do-Liste.** Seitenleiste → **To-Do-Liste** (eigener Hauptreiter unter Werkstatt und Lager): Fahrzeug-ID (optional, Vorschläge aus dem Fuhrpark – auch fremde Nummern gehen) und was zu tun ist eintragen (🎤 diktieren, Strg+Enter speichert). Ohne Fahrzeug landet der Punkt unter „Allgemein“. Nur für SE/KÖ (Mitarbeiter sehen den Reiter nicht, auch die Datenbank-Regeln sperren sie aus). Die Liste ist nach Fahrzeugen gruppiert und aktualisiert sich live; abhaken (mit Name und Zeit), bearbeiten, löschen. Filter Offen/Erledigt/Alle und Suche. In der Fahrzeugakte erscheinen die offenen To-Dos des Fahrzeugs oben als Hinweis. Zweiter Reiter **„Prüfungen“**: alle SP-, HU-, UVV- und Tacho-Termine des aktuellen Monats nach Prüfart (Datum als Monat/Jahr), mit ‹ › andere Monate, optional auch Überfällige aus Vormonaten, druckbar. „📅“ öffnet das Termine-Fenster – mit neuem Termin verschwindet die Prüfung aus der Liste. Mit **„✓“** abhaken ohne neuen Termin: nur diesen Termin (kommt beim nächsten Termin wieder), Prüfart für das Fahrzeug dauerhaft nicht nötig (z. B. Kran nicht tachoprüfungspflichtig) oder Fahrzeug abgemeldet/nur auf dem Hof (alle Prüfungen aus). Optional mit Grund; unten „Abgehakt“ und „Dauerhaft ausgenommen“ mit „↺ Zurück“. Gespeichert in `pruefskip/{Fahrzeug}`, nur SE/KÖ.
+**To-Do-Liste.** Seitenleiste → **To-Do-Liste** (eigener Hauptreiter): Fahrzeug-ID (optional, Vorschläge aus dem Fuhrpark – auch fremde Nummern gehen) und was zu tun ist eintragen (🎤 diktieren, Strg+Enter speichert). Ohne Fahrzeug landet der Punkt unter „Allgemein“. Nur für SE/KÖ (Mitarbeiter sehen den Reiter nicht, auch die Datenbank-Regeln sperren sie aus). Die Liste ist nach Fahrzeugen gruppiert und aktualisiert sich live; abhaken (mit Name und Zeit), bearbeiten, löschen. Filter Offen/Erledigt/Alle und Suche. In der Fahrzeugakte erscheinen die offenen To-Dos des Fahrzeugs oben als Hinweis. Zweiter Reiter **„Prüfungen“**: alle SP-, HU-, UVV- und Tacho-Termine des aktuellen Monats nach Prüfart (Datum als Monat/Jahr), mit ‹ › andere Monate, optional auch Überfällige aus Vormonaten, druckbar. „📅“ öffnet das Termine-Fenster – mit neuem Termin verschwindet die Prüfung aus der Liste. Mit **„✓“** abhaken ohne neuen Termin: nur diesen Termin (kommt beim nächsten Termin wieder), Prüfart für das Fahrzeug dauerhaft nicht nötig (z. B. Kran nicht tachoprüfungspflichtig) oder Fahrzeug abgemeldet/nur auf dem Hof (alle Prüfungen aus). Optional mit Grund; unten „Abgehakt“ und „Dauerhaft ausgenommen“ mit „↺ Zurück“. Gespeichert in `pruefskip/{Fahrzeug}`, nur SE/KÖ.
 
 **Preisentwicklung bei Lagerartikeln.** Jede Änderung des Einzelpreises wird im Artikel gespeichert (`preisHistorie`: alter/neuer Preis, Datum, Kürzel) – Änderungen derselben Person innerhalb von 3 Minuten werden zu einem Eintrag zusammengefasst, damit Zwischenstände beim Tippen nicht mitzählen. Im Artikel zeigt der Bereich **„Preisentwicklung“** den aktuellen Preis, die Veränderung seit der ersten Änderung in %, einen kleinen Verlauf und die Liste aller Änderungen (€ und %).
 
@@ -141,7 +141,7 @@ geschafft, Stunden, Summe je Gruppe) – Fahrzeug antippen öffnet die Fahrzeuga
 (Krane, Ladekrane, Zugmaschinen, BF3, Auflieger, PKW, Stapler) und Spalten werden übernommen,
 der bisherige Fuhrpark wird ersetzt. Termine von Fahrzeugen mit gleicher ID bleiben auf Wunsch erhalten.
 
-**Fuhrpark.** Seitenleiste → *Werkstatt* → **Fuhrpark**: alle Fahrzeuge mit
+**Fuhrpark.** Seitenleiste → **Fuhrpark** (eigener Hauptreiter): alle Fahrzeuge mit
 ID, Typ, Kennzeichen, Werk-Nr., Baujahr, FIN, **UVV/HU/SP fällig am** und
 **letzter Service**. Fälligkeiten sind markiert (rot = überfällig, gelb = innerhalb
 von 30 Tagen). Filter oben: **Prüfung** (SP, HU, UVV, Service – sortiert dann nach

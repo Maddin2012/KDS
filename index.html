@@ -50,35 +50,32 @@
     </div>
 
     <div class="side-groups">
-      <nav class="nav-group closed" data-group="werkstatt">
-        <button class="nav-group-h" type="button" data-group-toggle="werkstatt" aria-expanded="true">
-          <span>Werkstatt</span><span class="chev" aria-hidden="true">▾</span>
+      <nav class="nav-group closed" data-group="orders">
+        <button class="nav-group-h" type="button" data-group-toggle="orders" aria-expanded="true">
+          <span>Werkstattaufträge</span><span class="chev" aria-hidden="true">▾</span>
         </button>
-        <div class="nav-group-b">
-          <div class="nav-group nav-sub closed" data-group="orders">
-            <button class="nav-group-h nav-sub-h" type="button" data-group-toggle="orders" aria-expanded="true">
-              <span>Werkstattaufträge</span><span class="chev" aria-hidden="true">▾</span>
+        <div class="nav-group-b" id="nav-orders">
+          <div class="nav-item nav-new" data-act="new-order" role="button">+ Neuer Auftrag</div>
+          <div class="nav-item" data-view="orders" data-ostatus="">Alle <span class="count" id="orders-count">0</span></div>
+          <div class="nav-item" data-view="orders" data-ostatus="offen">Offen</div>
+          <div class="nav-item" data-view="orders" data-ostatus="erledigt">Abgeschlossen 1/2</div>
+          <div class="nav-item" data-view="orders" data-ostatus="fertig">Abgeschlossen 2/2</div>
+          <div class="nav-group nav-sub closed" data-group="service">
+            <button class="nav-group-h nav-sub-h" type="button" data-group-toggle="service" aria-expanded="true">
+              <span>Serviceliste</span><span class="chev" aria-hidden="true">▾</span>
             </button>
-            <div class="nav-group-b" id="nav-orders">
-              <div class="nav-item nav-new" data-act="new-order" role="button">+ Neuer Auftrag</div>
-              <div class="nav-item" data-view="orders" data-ostatus="">Alle <span class="count" id="orders-count">0</span></div>
-              <div class="nav-item" data-view="orders" data-ostatus="offen">Offen</div>
-              <div class="nav-item" data-view="orders" data-ostatus="erledigt">Abgeschlossen 1/2</div>
-              <div class="nav-item" data-view="orders" data-ostatus="fertig">Abgeschlossen 2/2</div>
-              <div class="nav-group nav-sub closed" data-group="service">
-                <button class="nav-group-h nav-sub-h" type="button" data-group-toggle="service" aria-expanded="true">
-                  <span>Serviceliste</span><span class="chev" aria-hidden="true">▾</span>
-                </button>
-                <div class="nav-group-b">
-                  <div id="nav-cats"><!-- Kategorien per Script --></div>
-                  <div class="nav-item" id="nav-live" data-view="live">Laufende Listen</div>
-                  <div class="nav-item" id="nav-archive" data-view="archive">Archiv <span class="count" id="arch-count">0</span></div>
-                </div>
-              </div>
+            <div class="nav-group-b">
+              <div id="nav-cats"><!-- Kategorien per Script --></div>
+              <div class="nav-item" id="nav-live" data-view="live">Laufende Listen</div>
+              <div class="nav-item" id="nav-archive" data-view="archive">Archiv <span class="count" id="arch-count">0</span></div>
             </div>
           </div>
-          <div class="nav-item" id="nav-fleet" data-view="fleet">Fuhrpark <span class="count" id="fleet-count">0</span></div>
         </div>
+      </nav>
+
+      <!-- Fuhrpark: eigener Hauptreiter (Fahrzeugakten öffnen sich aus der Liste) -->
+      <nav class="nav-solo">
+        <div class="nav-item nav-main" id="nav-fleet" data-view="fleet">Fuhrpark <span class="count" id="fleet-count">0</span></div>
       </nav>
 
       <nav class="nav-group closed" data-group="lager">
