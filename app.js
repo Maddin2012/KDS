@@ -3144,12 +3144,12 @@ function renderAkteTab(v, hist) {
     box.innerHTML = up + (files.length ? `<div class="ak-gal">${files.map(f => `<figure class="ak-img">
         <button type="button" data-act="akte-view" data-id="${esc(f.id)}" title="${esc(f.name)}"><img src="${f.thumb || ''}" alt="${esc(f.name)}" loading="lazy"></button>
         <figcaption><span>${esc(fmtTs(f.ts))} · ${esc(f.von || '')}</span>${del(f)}</figcaption></figure>`).join('')}</div>`
-      : '<p class="proto-meta">Noch keine Bilder. Am Handy kann direkt mit der Kamera fotografiert werden.</p>');
+      : '<p class="proto-meta">Noch keine Bilder. Am Handy kann direkt mit der Kamera fotografiert werden – am PC Bilder einfach hierher ziehen.</p>');
   } else {
     box.innerHTML = up + (files.length ? `<div class="ak-files">${files.map(f => `<div class="ak-file">
         <button type="button" class="ak-file-b" data-act="akte-view" data-id="${esc(f.id)}"><span class="ak-ext">${esc((f.name.split('.').pop() || 'DATEI').slice(0, 4).toUpperCase())}</span>
           <span><b>${esc(f.name)}</b><small>${esc(fmtSize(f.size))} · ${esc(fmtTs(f.ts))} · ${esc(f.von || '')}</small></span></button>${del(f)}</div>`).join('')}</div>`
-      : `<p class="proto-meta">Noch keine ${tab === 'lbh' ? 'Liebherr-Arbeitsberichte' : 'Dokumente'}. PDF, Bilder, Word/Excel bis 15 MB.</p>`);
+      : `<p class="proto-meta">Noch keine ${tab === 'lbh' ? 'Liebherr-Arbeitsberichte' : 'Dokumente'}. PDF, Bilder, Word/Excel bis 15 MB – über „+ Datei hinzufügen“ oder einfach hierher ziehen.</p>`);
   }
 }
 const fmtSize = (b) => !b ? '' : b < 1024 * 1024 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1024 / 1024).toFixed(1).replace('.', ',') + ' MB';
@@ -4909,6 +4909,35 @@ $('view-lstats').addEventListener('click', (e) => { const r = e.target.closest('
 $('view-stats').addEventListener('change', (e) => { if (e.target.id === 'st-year') { S.statsYear = +e.target.value; renderStats(); } });
 $('view-stats').addEventListener('click', (e) => { const r = e.target.closest('.sc-vrow'); if (r) openAkte(r.dataset.vid); });
 $('order-file').addEventListener('change', (e) => { const fs = Array.from(e.target.files || []); if (fs.length) uploadOrderFiles(fs); });
+/* Drag & Drop: Dateien vom PC direkt in die Fahrzeugakte (Bilder, Dokumente, Liebherr-Berichte),
+   in die Anhänge eines Auftrags oder zu den Fotos eines Lagerartikels ziehen */
+function fileDropTarget() {
+  if (S.view === 'vehicle' && ['bild', 'dok', 'lbh'].includes(S.akteTab)) {
+    const el = document.querySelector('#view-vehicle .ak-body') || document.querySelector('.ak-body');
+    return el && { el, run: (fs) => uploadAkteFiles(S.akteTab === 'bild' ? fs.filter(f => f.type.startsWith('image/')) : fs), label: S.akteTab === 'bild' ? 'Bilder hier ablegen' : 'Dateien hier ablegen' };
+  }
+  if (S.view === 'order' && S.orderEdit && !orderLocked(S.orderEdit)) {
+    const f = $('o-files'), el = f && f.closest('.box');
+    return el && { el, run: (fs) => uploadOrderFiles(fs), label: 'Dateien hier als Anhang ablegen' };
+  }
+  if (S.view === 'article' && S.artEdit && amAdmin()) {
+    const f = $('art-imgs'), el = f && f.closest('.box');
+    return el && { el, run: (fs) => uploadArtImages(fs.filter(x => x.type.startsWith('image/'))), label: 'Fotos hier ablegen' };
+  }
+  return null;
+}
+let dropDepth = 0, dropEl = null;
+const hasFiles = (e) => e.dataTransfer && [...(e.dataTransfer.types || [])].includes('Files');
+const dropOff = () => { dropDepth = 0; if (dropEl) { dropEl.classList.remove('drop-on'); dropEl.removeAttribute('data-drop'); dropEl = null; } };
+document.addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; dropDepth++;
+  const t = fileDropTarget(); if (t && t.el !== dropEl) { dropOff(); dropDepth = 1; dropEl = t.el; dropEl.classList.add('drop-on'); dropEl.setAttribute('data-drop', t.label); } });
+document.addEventListener('dragover', (e) => { if (!hasFiles(e)) return; e.preventDefault();   // sonst öffnet der Browser die Datei und die App ist weg
+  e.dataTransfer.dropEffect = fileDropTarget() ? 'copy' : 'none'; });
+document.addEventListener('dragleave', (e) => { if (!hasFiles(e)) return; if (--dropDepth <= 0) dropOff(); });
+document.addEventListener('drop', (e) => { if (!hasFiles(e)) return; e.preventDefault(); dropOff();
+  const fs = [...(e.dataTransfer.files || [])], t = fileDropTarget(); if (!fs.length) return;
+  if (!t) { showToast('Hier können keine Dateien abgelegt werden'); return; }
+  t.run(fs); });
 $('akte-file').addEventListener('change', (e) => { const fs = Array.from(e.target.files || []); if (fs.length) uploadAkteFiles(fs); });
 $('view-vehicle').addEventListener('input', (e) => { if (e.target.classList.contains('ak-in')) onAkteInput(e.target); else if (e.target.id === 'ak-note') autoSize(e.target); });
 $('view-vehicle').addEventListener('focusout', (e) => { if (e.target.classList.contains('ak-in')) flushAkteSave(); });
