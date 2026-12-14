@@ -2265,11 +2265,10 @@ async function addTodo() {
   if (!text) { showToast('Bitte eintragen, was zu tun ist'); te.focus(); return; }
   const val = ve.value.trim(), v = todoVehicle(val);
   const t = { text, code: v ? (v.code || val) : val, vehId: v ? v.id : '', done: false, von: S.me || '', uid: S.store.uid, ts: Date.now() };
-  te.value = ''; updateTodoHint();
+  te.value = ''; ve.value = ''; updateTodoHint();   // beide Felder leeren – nächster Eintrag kann ein anderes Fahrzeug sein
   if (S.todoFilter === 'erledigt') S.todoFilter = 'offen';
-  try { await S.store.saveTodo(S.store.newTodoId(), todoData(t)); showToast('Eingetragen'); }
-  catch (e) { te.value = text; showToast('Konnte nicht gespeichert werden'); }
-  te.focus();
+  try { await S.store.saveTodo(S.store.newTodoId(), todoData(t)); showToast('Eingetragen'); ve.focus(); }
+  catch (e) { te.value = text; ve.value = val; updateTodoHint(); showToast('Konnte nicht gespeichert werden'); te.focus(); }
 }
 function saveTodoPatch(id, patch) {
   const t = S.todos.find(x => x.id === id); if (!t) return Promise.resolve();
