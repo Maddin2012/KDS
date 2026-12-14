@@ -3290,12 +3290,12 @@ function openDueDialog(vid, focus) {
   const row = ([k, l]) => `<div class="dd-row"><label for="dd-${k}">${l}</label>
       <div class="dd-in"><input id="dd-${k}" type="date" value="${esc(v[k] || '')}">
         ${k === 'letzterService' ? '<button type="button" class="btn-sec dd-q" data-dd="today" data-k="letzterService">Heute</button>'
-          : `<button type="button" class="btn-sec dd-q" data-dd="6" data-k="${k}" title="6 Monate weiter">+6 M</button><button type="button" class="btn-sec dd-q" data-dd="12" data-k="${k}" title="1 Jahr weiter">+1 J</button><button type="button" class="btn-sec dd-q" data-dd="24" data-k="${k}" title="2 Jahre weiter">+2 J</button>`}<button type="button" class="dd-x" data-dd="clear" data-k="${k}" title="Leeren" aria-label="${l} leeren">✕</button></div></div>`;
+          : `<button type="button" class="btn-sec dd-q" data-dd="1" data-k="${k}" title="1 Monat weiter">+1 M</button><button type="button" class="btn-sec dd-q" data-dd="6" data-k="${k}" title="6 Monate weiter">+6 M</button><button type="button" class="btn-sec dd-q" data-dd="12" data-k="${k}" title="1 Jahr weiter">+1 J</button><button type="button" class="btn-sec dd-q" data-dd="24" data-k="${k}" title="2 Jahre weiter">+2 J</button>`}<button type="button" class="dd-x" data-dd="clear" data-k="${k}" title="Leeren" aria-label="${l} leeren">✕</button></div></div>`;
   ov.innerHTML = `<div class="setup-card dd-card">${cardHead}
     <h3>Termine · ${esc(v.code || '')} ${esc(v.typ || '')}</h3>
     <p class="proto-meta">${esc([v.hersteller, v.kz].filter(Boolean).join(' · '))}</p>
     <form id="dd-form" novalidate>${DUE_EDIT.map(row).join('')}
-      <p class="proto-meta dd-hint">„+6 M / +1 J / +2 J“ rechnet vom eingetragenen Termin weiter (ohne Termin: ab heute).${v.letzterServiceVon ? ` Letzter Service eingetragen von ${esc(monteurLabel(v.letzterServiceVon))}.` : ''}</p>
+      <p class="proto-meta dd-hint">„+1 M / +6 M / +1 J / +2 J“ rechnet vom eingetragenen Termin weiter (ohne Termin: ab heute).${v.letzterServiceVon ? ` Letzter Service eingetragen von ${esc(monteurLabel(v.letzterServiceVon))}.` : ''}</p>
       <button class="btn-big" type="submit">Speichern</button></form>
     <div class="setup-err" id="dd-err"></div>
     <div class="setup-back"><button class="link-btn" data-dd="close" type="button">Abbrechen</button></div></div>`;
