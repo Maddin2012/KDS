@@ -253,6 +253,11 @@ await t('Mitarbeiter löscht Prüf-Abhaken NICHT', assertFails(deleteDoc(ps(brA,
 await t('Admin nimmt Abhaken zurück', assertSucceeds(deleteDoc(ps(seA, 'v1'))));
 await t('Mitarbeiter lädt Datei-Stück hoch', assertSucceeds(setDoc(ak(brA, 'dateien', 'f1', 'teile', '0000'), { data: 'AAAA', n: 0 })));
 await t('Mitarbeiter legt Datei an', assertSucceeds(setDoc(ak(brA, 'dateien', 'f1'), { kind: 'bild', name: 'a.jpg', uid: 'br', chunks: 1, ts: 1 })));
+await t('Ersteller benennt eigene Datei um', assertSucceeds(updateDoc(ak(brA, 'dateien', 'f1'), { name: 'Typenschild.jpg', renamedBy: 'BR', renamedAt: 2 })));
+await t('Anderer Mitarbeiter benennt fremde Datei NICHT um', assertFails(updateDoc(ak(keA, 'dateien', 'f1'), { name: 'x.jpg' })));
+await t('Admin benennt Datei um', assertSucceeds(updateDoc(ak(seA, 'dateien', 'f1'), { name: 'Kran vorne.jpg', renamedBy: 'SE', renamedAt: 3 })));
+await t('Umbenennen ändert sonst nichts (Art)', assertFails(updateDoc(ak(seA, 'dateien', 'f1'), { kind: 'dok' })));
+await t('Leerer Dateiname abgelehnt', assertFails(updateDoc(ak(seA, 'dateien', 'f1'), { name: '' })));
 await t('Stück nach Fertigstellung nicht mehr anhängen', assertFails(setDoc(ak(brA, 'dateien', 'f1', 'teile', '0001'), { data: 'BBBB', n: 1 })));
 await t('Falsche Dateiart abgelehnt', assertFails(setDoc(ak(brA, 'dateien', 'f2'), { kind: 'exe', name: 'x', uid: 'br' })));
 await t('Anderer Mitarbeiter löscht fremde Datei NICHT', assertFails(deleteDoc(ak(keA, 'dateien', 'f1'))));

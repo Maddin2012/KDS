@@ -1701,7 +1701,7 @@ function renderOrderFiles() {
   const files = S.orderFiles || [], canDel = (f) => !orderLocked(o) && (amAdmin() || f.uid === S.store.uid);
   const fmtTs = (ts) => new Date(ts || 0).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
   const media = files.filter(f => f.kind === 'bild' || f.kind === 'video'), docs = files.filter(f => f.kind !== 'bild' && f.kind !== 'video');
-  const del = (f) => canDel(f) ? `<button class="btn-del-row no-print" data-act="order-file-del" data-id="${esc(f.id)}" title="Löschen">✕</button>` : '';
+  const del = (f) => canDel(f) ? `<span class="ak-fbtns no-print"><button class="btn-del-row ak-ren" data-act="order-file-ren" data-id="${esc(f.id)}" title="Umbenennen" type="button">✎</button><button class="btn-del-row" data-act="order-file-del" data-id="${esc(f.id)}" title="Löschen" type="button">✕</button></span>` : '';
   box.innerHTML = (S.orderUpload ? `<p class="ak-up">${esc(S.orderUpload)}</p>` : '')
     + (media.length ? `<div class="ak-gal">${media.map(f => `<figure class="ak-img${f.kind === 'video' ? ' is-video' : ''}">
         <button type="button" data-act="order-file-view" data-id="${esc(f.id)}" title="${esc(f.name)}">${f.thumb ? `<img src="${f.thumb}" alt="${esc(f.name)}" loading="lazy">` : `<span class="ak-ext">${f.kind === 'video' ? 'VIDEO' : 'BILD'}</span>`}
@@ -3138,12 +3138,12 @@ function renderAkteTab(v, hist) {
   // Bilder, Dokumente, Liebherr-Arbeitsberichte
   const files = S.akteFiles.filter(f => f.kind === tab);
   tools.innerHTML = `<button class="btn-sec no-print" data-act="akte-upload" type="button">+ ${tab === 'bild' ? 'Bilder' : 'Datei'} hinzufügen</button>`;
-  const del = (f) => (admin || f.uid === S.store.uid) ? `<button class="btn-del-row no-print" data-act="akte-del-file" data-id="${esc(f.id)}" title="Löschen">✕</button>` : '';
+  const del = (f) => (admin || f.uid === S.store.uid) ? `<span class="ak-fbtns no-print"><button class="btn-del-row ak-ren" data-act="akte-ren-file" data-id="${esc(f.id)}" title="Umbenennen" type="button">✎</button><button class="btn-del-row" data-act="akte-del-file" data-id="${esc(f.id)}" title="Löschen" type="button">✕</button></span>` : '';
   const up = S.akteUpload ? `<p class="ak-up">${esc(S.akteUpload)}</p>` : '';
   if (tab === 'bild') {
     box.innerHTML = up + (files.length ? `<div class="ak-gal">${files.map(f => `<figure class="ak-img">
         <button type="button" data-act="akte-view" data-id="${esc(f.id)}" title="${esc(f.name)}"><img src="${f.thumb || ''}" alt="${esc(f.name)}" loading="lazy"></button>
-        <figcaption><span>${esc(fmtTs(f.ts))} · ${esc(f.von || '')}</span>${del(f)}</figcaption></figure>`).join('')}</div>`
+        <figcaption><span><b class="ak-iname" title="${esc(f.name)}">${esc(f.name)}</b>${esc(fmtTs(f.ts))} · ${esc(f.von || '')}</span>${del(f)}</figcaption></figure>`).join('')}</div>`
       : '<p class="proto-meta">Noch keine Bilder. Am Handy kann direkt mit der Kamera fotografiert werden – am PC Bilder einfach hierher ziehen.</p>');
   } else {
     box.innerHTML = up + (files.length ? `<div class="ak-files">${files.map(f => `<div class="ak-file">
@@ -3151,6 +3151,16 @@ function renderAkteTab(v, hist) {
           <span><b>${esc(f.name)}</b><small>${esc(fmtSize(f.size))} · ${esc(fmtTs(f.ts))} · ${esc(f.von || '')}</small></span></button>${del(f)}</div>`).join('')}</div>`
       : `<p class="proto-meta">Noch keine ${tab === 'lbh' ? 'Liebherr-Arbeitsberichte' : 'Dokumente'}. PDF, Bilder, Word/Excel bis 15 MB – über „+ Datei hinzufügen“ oder einfach hierher ziehen.</p>`);
   }
+}
+/* Datei umbenennen (Fahrzeugakte / Auftragsanhänge): die Endung bleibt erhalten, wenn sie beim Tippen wegfällt */
+async function renameFileDlg(coll, pid, f) {
+  const m = String(f.name || '').match(/^(.*?)(\.[A-Za-z0-9]{1,5})$/), ext = m ? m[2] : '';
+  let name = ((await promptModal('Neuer Dateiname:', 'Umbenennen', { value: f.name || '' })) || '').trim();
+  if (!name || name === f.name) return;
+  name = name.replace(/[\\/:*?"<>|]+/g, '-').slice(0, 190);
+  if (ext && !name.toLowerCase().endsWith(ext.toLowerCase())) name += ext;
+  try { await S.store.renameFile(coll, pid, f.id, name, S.me); showToast('Umbenannt'); }
+  catch (e) { if (e && e.code === 'permission-denied') showToast('Nur wer die Datei hochgeladen hat (oder SE/KÖ) darf sie umbenennen'); else showToast(e.message || 'Umbenennen fehlgeschlagen'); }
 }
 const fmtSize = (b) => !b ? '' : b < 1024 * 1024 ? Math.max(1, Math.round(b / 1024)) + ' KB' : (b / 1024 / 1024).toFixed(1).replace('.', ',') + ' MB';
 
@@ -4682,6 +4692,8 @@ const actions = {
     i.accept = S.akteTab === 'bild' ? 'image/*' : '.pdf,image/*,.doc,.docx,.xls,.xlsx,.txt,.csv';
     i.click(); },
   'akte-view': (btn) => viewAkteFile(btn.dataset.id),
+  'akte-ren-file': (btn) => { const f = S.akteFiles.find(x => x.id === btn.dataset.id); if (f) renameFileDlg('akten', S.openVehId, f); },
+  'order-file-ren': (btn) => { const f = (S.orderFiles || []).find(x => x.id === btn.dataset.id); if (f && S.orderEdit && !orderLocked(S.orderEdit)) renameFileDlg('auftraege', S.orderEdit.id, f); },
   'akte-del-file': async (btn) => { const f = S.akteFiles.find(x => x.id === btn.dataset.id); if (!f) return;
     if (!(await confirmModal(`„${f.name}“ aus der Fahrzeugakte löschen?`, 'Löschen'))) return;
     try { await S.store.deleteAkteFile(S.openVehId, f.id); showToast('Gelöscht'); } catch (e) { showToast(e.message || 'Löschen fehlgeschlagen'); } },

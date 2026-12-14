@@ -242,6 +242,11 @@ export function createLocalStore() {
       if (!write('kds_local_ofiles_' + pid, d)) throw new Error('Speicher dieses Geräts voll');
       (this._ofSubs || []).forEach(f => f(pid)); if (onProgress) onProgress(1); return id;
     },
+    async renameFile(coll, pid, fid, name, by) {
+      const ren = (f) => f.id === fid ? { ...f, name, renamedBy: by || '', renamedAt: Date.now() } : f;
+      if (coll === 'akten') { const d = this._akte(pid); d.files = d.files.map(ren); this._akteSave(pid, d); return; }
+      const d = this._of(pid); d.files = d.files.map(ren); write('kds_local_ofiles_' + pid, d); (this._ofSubs || []).forEach(f => f(pid));
+    },
     async getFile(coll, pid, fid) { return coll === 'akten' ? this.getAkteFile(pid, fid) : (this._of(pid).data[fid] || ''); },
     async deleteFile(coll, pid, fid) {
       if (coll === 'akten') return this.deleteAkteFile(pid, fid);

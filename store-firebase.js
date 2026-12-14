@@ -517,6 +517,9 @@ export function createCloudStore(cfg) {
       const qs = await getDocs(query(collection(db, 'workshops', wid, coll, pid, 'dateien', fid, 'teile'), orderBy('n')));
       let s = ''; qs.forEach(d => { s += d.data().data; }); return s;
     },
+    renameFile(coll, pid, fid, name, by) {
+      return track(updateDoc(doc(db, 'workshops', wid, coll, pid, 'dateien', fid), { name, renamedBy: by || '', renamedAt: Date.now() }));
+    },
     async deleteFile(coll, pid, fid) {
       if (!navigator.onLine) throw new Error('Zum Löschen wird Internet gebraucht.');
       const fref = doc(db, 'workshops', wid, coll, pid, 'dateien', fid);

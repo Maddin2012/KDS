@@ -232,7 +232,10 @@ service cloud.firestore {
           allow read: if isMember(wid);
           allow create: if isMember(wid) && request.resource.data.uid == request.auth.uid
             && request.resource.data.name is string && orderOpenOrAdmin(wid, oid);
-          allow update: if false;
+          // nur umbenennen – wer löschen darf, darf auch den Namen ändern
+          allow update: if (isAdmin(wid) || (isMember(wid) && resource.data.uid == request.auth.uid && orderOpenOrAdmin(wid, oid)))
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'renamedBy', 'renamedAt'])
+            && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 200;
           allow delete: if isAdmin(wid) || (isMember(wid) && resource.data.uid == request.auth.uid && orderOpenOrAdmin(wid, oid));
           match /teile/{n} {
             allow read: if isMember(wid);
@@ -266,7 +269,9 @@ service cloud.firestore {
           allow read: if isMember(wid);
           allow create: if isMember(wid) && request.resource.data.uid == request.auth.uid
             && request.resource.data.kind in ['bild', 'dok', 'lbh'] && request.resource.data.name is string;
-          allow update: if false;
+          allow update: if (isAdmin(wid) || (isMember(wid) && resource.data.uid == request.auth.uid))
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'renamedBy', 'renamedAt'])
+            && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 200;
           allow delete: if isAdmin(wid) || (isMember(wid) && resource.data.uid == request.auth.uid);
 
           match /teile/{n} {
