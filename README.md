@@ -112,6 +112,8 @@ Vorwoche/Vormonat; offene und auf Prüfung wartende Aufträge; Säulen je Kalend
 (Jahr wählbar); Tabelle je Jahr (neu angelegt, geschafft, Arbeitsstunden) und je Fahrzeug (Aufträge im Jahr,
 geschafft, Stunden, Summe je Gruppe) – Fahrzeug antippen öffnet die Fahrzeugakte.
 
+**Arbeiten diktieren.** Im Werkstattauftrag unter *Durchgeführte Arbeiten* hat jede Position ein 🎤 neben „Arbeit / Beschreibung“: antippen, sprechen, zum Beenden erneut antippen – das Gesprochene wird an den vorhandenen Text angehängt. **„🎤 Position diktieren“** legt eine neue Position an (oder nimmt die leere letzte) und startet sofort das Diktat. Braucht einen Browser mit Spracherkennung (Chrome, Edge, Safari) und Internet.
+
 **Teile ohne Lager im Auftrag.** Im Auftrag unter *Material & Ersatzteile* → **„+ Teil ohne Lager“** (oder im Lager-Fenster „Frei eintragen“): Bezeichnung, Teile-Nr., Menge, Einheit, Lieferant/Bemerkung und optional die Position. Es wird nichts im Lager gebucht; das Teil steht mit „ohne Lager“ in der Liste, bei der Position unter „Material / Teile“ und im PDF. ✎ bearbeiten, ✕ entfernen.
 
 **Prüftermine aus Excel (nur SE/KÖ).** ⚙ Einstellungen → *Daten* → **„Prüftermine aus Excel eintragen“**: Liste mit den Spalten ID, Kennzeichen, TÜV (= HU), SP, Tacho wählen. Zuordnung über die ID (sonst eindeutig über das Kennzeichen). Vorschau zeigt neue/geänderte Termine (mit altem Wert), nicht gefundene Zeilen und Hinweise; leere Zellen löschen keine Termine. Erst „… Fahrzeuge aktualisieren“ schreibt die Daten.

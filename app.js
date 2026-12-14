@@ -1319,7 +1319,8 @@ function openOrder(id) {
 function orderRowHtml(r, i) {
   return `<tr data-rid="${esc(r.id)}" class="${r.done ? 'is-done' : ''}">
     <td class="pos"><span class="o-drag no-print" title="Ziehen zum Verschieben" aria-label="Position verschieben">⠿</span><span class="o-pos-n">${String(i + 1).padStart(2, '0')}</span></td>
-    <td><textarea class="o-ta" data-f="text" rows="1" placeholder="z. B. Hydrauliköl gewechselt, Filter erneuert">${esc(r.text)}</textarea></td>
+    <td><div class="o-txt"><textarea class="o-ta" data-f="text" rows="1" placeholder="z. B. Hydrauliköl gewechselt, Filter erneuert">${esc(r.text)}</textarea>
+      ${SpeechRec ? `<button class="scan-btn sm mic-btn no-print${orderDictRid === r.id ? ' on' : ''}" data-act="order-dict" type="button" title="Arbeit diktieren" aria-label="Arbeit diktieren">🎤</button>` : ''}</div></td>
     <td><div class="o-mat"><textarea class="o-ta" data-f="mat" rows="1" placeholder="Teile-Nr. / Menge">${esc(r.mat)}</textarea>
       <button class="o-mat-lager no-print" data-act="order-stock-row" type="button" title="Material aus dem Lager entnehmen und hier eintragen">+ Lager</button></div></td>
     <td><input class="o-h" data-f="h" inputmode="decimal" placeholder="0,0" value="${esc(r.h)}"></td>
@@ -1386,7 +1387,7 @@ function renderOrder() {
         <tbody id="o-rows">${o.rows.map(orderRowHtml).join('')}</tbody>
       </table>
       <div class="box-actions" style="justify-content:space-between;align-items:center">
-        <button class="btn-sec no-print" data-act="order-add-row">+ Position</button>
+        <span class="o-add-btns no-print"><button class="btn-sec" data-act="order-add-row">+ Position</button>${SpeechRec ? '<button class="btn-sec" data-act="order-dict-new" type="button" title="Neue Position anlegen und gleich diktieren">🎤 Position diktieren</button>' : ''}</span>
         <span class="o-sum">Summe Arbeitsstunden <b id="o-sum">${fmtHours(orderHours(o))}</b></span>
       </div>
     </div>
@@ -2682,6 +2683,28 @@ function onOrderInput(t) {
   if (f !== 'status') reopenIfIncomplete();
   if (t.tagName === 'TEXTAREA') autoSize(t);
   queueOrderSave();
+}
+/* 🎤 Arbeit / Beschreibung einer Position diktieren – Gesprochenes wird angehängt.
+   Das Feld wird jedes Mal neu gesucht, weil der Auftrag zwischendurch neu gezeichnet werden kann. */
+let orderDictStop = null, orderDictRid = null;
+const orderRowTa = (rid) => $('view-order').querySelector(`tr[data-rid="${CSS.escape(rid)}"] textarea[data-f="text"]`);
+function dictateOrderRow(rid) {
+  if (orderDictStop) { const same = orderDictRid === rid; orderDictStop(); if (same) return; }
+  const el = orderRowTa(rid); if (!el || orderLocked(S.orderEdit)) return;
+  const base = el.value.trim();
+  const setBtn = (on) => { const b = $('view-order').querySelector(`tr[data-rid="${CSS.escape(rid)}"] [data-act="order-dict"]`); if (b) b.classList.toggle('on', on); };
+  orderDictRid = rid;
+  orderDictStop = startDictation((fin, interim) => {
+    const t = orderRowTa(rid); if (!t) return;
+    let said = [fin, interim].filter(Boolean).join(' ');
+    if (!base && said) said = said.charAt(0).toUpperCase() + said.slice(1);
+    t.value = [base, said].filter(Boolean).join(base && !/[.,;:!?]$/.test(base) ? ', ' : ' ');
+    onOrderInput(t);
+  }, (st, why) => {
+    if (st === 'start') { setBtn(true); showToast('Sprechen … zum Beenden 🎤 erneut antippen'); }
+    if (st === 'error' && why !== 'aborted') showToast(dictErr(why));
+    if (st === 'end' || st === 'error') { if (orderDictRid === rid) { orderDictStop = null; orderDictRid = null; } setBtn(false); }
+  });
 }
 function addOrderRow() {
   if (orderLocked(S.orderEdit)) return;
@@ -4750,6 +4773,11 @@ const actions = {
   },
   'back-orders': () => { flushOrderSave(); S.view = 'orders'; S.openOrderId = null; render(); window.scrollTo(0, 0); },
   'order-add-row': () => addOrderRow(),
+  'order-dict': (btn) => { const tr = btn.closest('tr[data-rid]'); if (tr) dictateOrderRow(tr.dataset.rid); },
+  'order-dict-new': () => { if (orderLocked(S.orderEdit)) return;
+    const o = S.orderEdit, last = o.rows[o.rows.length - 1];
+    if (!last || String(last.text || '').trim()) addOrderRow();   // leere letzte Position wiederverwenden
+    const r = o.rows[o.rows.length - 1]; if (r) dictateOrderRow(r.id); },
   'order-del-row': (btn) => {
     if (orderLocked(S.orderEdit)) return;
     const rid = btn.closest('tr').dataset.rid, o = S.orderEdit;

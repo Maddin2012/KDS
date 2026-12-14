@@ -1062,6 +1062,9 @@
   /* Auftrag: „+ Lager“ bei Material / Teile */
   .o-mat { display:flex; flex-direction:column; gap:3px; align-items:flex-start }
   .o-mat .o-ta { width:100% }
+  .o-txt { display:flex; gap:6px; align-items:flex-start } .o-txt .o-ta { flex:1; min-width:0 }
+  .o-txt .mic-btn { flex:none; min-height:34px; padding:0 8px; font-size:15px }
+  .o-add-btns { display:inline-flex; flex-wrap:wrap; gap:8px } .o-add-btns .btn-sec { margin:0 }
   .o-mat-lager { border:1px dashed var(--orange-bd); background:transparent; color:var(--orange-dk); border-radius:4px; padding:2px 7px;
     font-family:'Barlow Condensed',sans-serif; font-weight:700; letter-spacing:.05em; text-transform:uppercase; font-size:11px }
   .o-mat-lager:hover { background:var(--orange-lt); border-style:solid }
