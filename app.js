@@ -132,23 +132,29 @@ function loadXLSX() {
 }
 
 /* Eingabe-Dialog (Ersatz für window.prompt – funktioniert auch als installierte App) */
-function promptModal(message, okLabel, { value = '', type = 'text', inputmode = '' } = {}) {
+function promptModal(message, okLabel, { value = '', type = 'text', inputmode = '', wide = false, selectTo = null } = {}) {
   return new Promise((resolve) => {
-    const ov = $('confirm-modal-overlay'), yes = $('confirm-modal-yes'), no = $('confirm-modal-no');
+    const ov = $('confirm-modal-overlay'), yes = $('confirm-modal-yes'), no = $('confirm-modal-no'), box = ov.querySelector('.confirm-box');
     $('confirm-modal-message').textContent = message;
-    $('confirm-modal-body').innerHTML = `<input id="pm-input" class="pm-input" type="${type}" ${inputmode ? `inputmode="${inputmode}"` : ''} autocomplete="off">`;
+    // wide: breites Fenster mit mehrzeiligem Feld, damit lange Texte (z. B. Dateinamen) ganz zu sehen sind
+    $('confirm-modal-body').innerHTML = wide ? '<textarea id="pm-input" class="pm-input pm-wide" rows="2" autocomplete="off" spellcheck="false"></textarea>'
+      : `<input id="pm-input" class="pm-input" type="${type}" ${inputmode ? `inputmode="${inputmode}"` : ''} autocomplete="off">`;
+    box.classList.toggle('cb-wide', !!wide);
     $('pm-input').value = value;
+    if (wide) autoSize($('pm-input'));
     yes.textContent = okLabel || 'OK'; yes.classList.remove('btn-danger');
     ov.classList.add('show');
-    setTimeout(() => { $('pm-input').focus(); $('pm-input').select(); }, 30);
+    setTimeout(() => { const i = $('pm-input'); i.focus(); if (selectTo != null) i.setSelectionRange(0, selectTo); else i.select(); }, 30);
+    const onIn = () => { if (wide) autoSize($('pm-input')); };
+    $('pm-input').addEventListener('input', onIn);
     const done = (r) => {
-      ov.classList.remove('show'); $('confirm-modal-body').innerHTML = '';
+      ov.classList.remove('show'); $('confirm-modal-body').innerHTML = ''; box.classList.remove('cb-wide');
       yes.removeEventListener('click', y); no.removeEventListener('click', n); ov.removeEventListener('mousedown', o); document.removeEventListener('keydown', k);
       resolve(r);
     };
     const y = () => done($('pm-input').value), n = () => done(null);
     const o = (e) => { if (e.target === ov) done(null); };
-    const k = (e) => { if (e.key === 'Escape') done(null); if (e.key === 'Enter') done($('pm-input').value); };
+    const k = (e) => { if (e.key === 'Escape') done(null); if (e.key === 'Enter') { e.preventDefault(); done($('pm-input').value.replace(/\s*\n\s*/g, ' ')); } };
     yes.addEventListener('click', y); no.addEventListener('click', n); ov.addEventListener('mousedown', o); document.addEventListener('keydown', k);
   });
 }
@@ -3155,7 +3161,7 @@ function renderAkteTab(v, hist) {
 /* Datei umbenennen (Fahrzeugakte / Auftragsanhänge): die Endung bleibt erhalten, wenn sie beim Tippen wegfällt */
 async function renameFileDlg(coll, pid, f) {
   const m = String(f.name || '').match(/^(.*?)(\.[A-Za-z0-9]{1,5})$/), ext = m ? m[2] : '';
-  let name = ((await promptModal('Neuer Dateiname:', 'Umbenennen', { value: f.name || '' })) || '').trim();
+  let name = ((await promptModal('Neuer Dateiname:', 'Umbenennen', { value: f.name || '', wide: true, selectTo: m ? m[1].length : null })) || '').replace(/\s*\n\s*/g, ' ').trim();
   if (!name || name === f.name) return;
   name = name.replace(/[\\/:*?"<>|]+/g, '-').slice(0, 190);
   if (ext && !name.toLowerCase().endsWith(ext.toLowerCase())) name += ext;

@@ -1496,3 +1496,8 @@
   .ak-fbtns .ak-ren { color:var(--muted) } .ak-fbtns .ak-ren:hover { color:var(--orange-dk) }
   .ak-img figcaption > span { min-width:0; overflow:hidden }
   .ak-iname { display:block; color:var(--text); font-size:12px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+
+  /* breites Eingabefenster (Dateinamen umbenennen) */
+  .confirm-box.cb-wide { width:min(680px, calc(100vw - 32px)); max-width:none; display:flex; flex-direction:column }
+  .confirm-box.cb-wide #confirm-modal-message { order:-1; margin:0 0 2px; font-weight:600 }
+  .pm-input.pm-wide { resize:none; line-height:1.4; min-height:2.6em; overflow:hidden; overflow-wrap:anywhere }
