@@ -1423,7 +1423,7 @@ function renderOrder() {
       <table class="service-table o-rows">
         <thead><tr>
           <th class="o-c-pos">Pos</th><th>Arbeit / Beschreibung</th><th class="o-c-mat">Material / Teile</th>
-          <th class="o-c-h">Std.</th><th class="col-status">Erl.</th><th class="col-act no-print"></th>
+          <th class="o-c-h">Std.</th><th class="col-status"><span class="no-print">Erl.</span><span class="p-only">Erledigt</span></th><th class="col-act no-print"></th>
         </tr></thead>
         <tbody id="o-rows">${o.rows.map(orderRowHtml).join('')}</tbody>
       </table>
@@ -1858,7 +1858,7 @@ async function buildOrderPdf(o) {
     columnStyles: { 0: { textColor: grey, cellWidth: 26 }, 2: { textColor: grey, cellWidth: 26 } } });
   const rows = o.rows.filter(r => String(r.text || r.mat || '').trim());
   section('Durchgeführte Arbeiten');
-  table(['Pos', 'Arbeit / Beschreibung', 'Material / Teile', 'Std.', 'Erl.'],
+  table(['Pos', 'Arbeit / Beschreibung', 'Material / Teile', 'Std.', 'Erledigt'],
     rows.length ? rows.map((r, i) => [String(i + 1).padStart(2, '0'), r.text || '', r.mat || '', r.h || '', r.done ? 'X' : '']) : [['', 'Keine Positionen eingetragen', '', '', '']],
     { columnStyles: { 0: { cellWidth: 11 }, 2: { cellWidth: 55 }, 3: { cellWidth: 13, halign: 'right' }, 4: { cellWidth: 11, halign: 'center' } } });
   pdf.setFont('helvetica', 'normal'); pdf.setFontSize(9); pdf.setTextColor(...grey); pdf.text('Summe Arbeitsstunden: ' + fmtHours(orderHours(o)), W - M, y - 3, { align: 'right' }); y += 2;

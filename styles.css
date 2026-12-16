@@ -699,7 +699,7 @@
     display:inline-flex; gap:6px; align-items:center }
   .o-chip code { font-family:'IBM Plex Mono',monospace; font-weight:600 }
   .o-chip.on { background:var(--orange); border-color:var(--orange-dk); color:#111213 }
-  @media (max-width:760px) {
+  @media screen and (max-width:760px) {
     .o-grid { grid-template-columns:1fr 1fr }
     .o-veh { grid-column:1 / -1 }
     .o-rows thead { display:none }
@@ -919,7 +919,7 @@
   .osp-item:disabled { opacity:.45; cursor:not-allowed }
   .osp-sel { margin-bottom:8px; font-size:14px }
   .ol-table th { text-align:left }
-  @media (max-width:760px) {
+  @media screen and (max-width:760px) {
     .ol-table, .ol-table tbody, .ol-table tr, .ol-table td { display:block; width:100% }
     .ol-table thead { display:none }
     .ol-table tr { border:1px solid var(--line); border-radius:8px; margin-bottom:8px; padding:6px 0; position:relative }
@@ -1400,8 +1400,10 @@
   .o-vi label { font-family:'Barlow Condensed',sans-serif; text-transform:uppercase; letter-spacing:.1em; font-size:11px; color:var(--steel); font-weight:700 }
   .o-vi b.mono { font-family:'IBM Plex Mono',monospace; font-weight:500; font-size:14px; white-space:nowrap }
   .o-vi.o-vi-txt b.mono { font-family:inherit; font-weight:600; white-space:normal }
-  @media (max-width:900px) { .o-vinfo { grid-template-columns:1fr 1fr } .o-vi-fin { grid-column:1 / -1 } }
-  @media print { .o-vinfo { grid-template-columns:1fr 1.6fr 1fr 1fr !important; margin-top:6px; padding-top:6px } }
+  @media screen and (max-width:900px) { .o-vinfo { grid-template-columns:1fr 1fr } .o-vi-fin { grid-column:1 / -1 } }
+  /* Druck: Kennzeichen, FIN, Werk-Nr., Baujahr fortlaufend nebeneinander, bei Platzmangel in die nächste Zeile */
+  @media print { .o-vinfo { display:flex !important; flex-wrap:wrap; gap:4px 28px; margin-top:6px; padding-top:6px }
+    .o-vi { flex:none; grid-column:auto !important } }
   /* Prüftermine-Import */
   .dx-sum { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 10px }
   .dx-scroll { max-height:46vh; overflow:auto; border:1px solid var(--line); border-radius:8px; margin-bottom:10px }
@@ -1509,3 +1511,5 @@
 
 /* Auftrag: leere Abschnitte nicht drucken */
 @media print { .box.p-empty { display: none !important; } }
+.p-only { display:none }
+@media print { .p-only { display:inline } .o-rows th.col-status { width:64px } .o-h { text-align:center !important; background:transparent !important; box-shadow:none !important } }
