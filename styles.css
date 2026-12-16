@@ -1501,3 +1501,8 @@
   .confirm-box.cb-wide { width:min(680px, calc(100vw - 32px)); max-width:none; display:flex; flex-direction:column }
   .confirm-box.cb-wide #confirm-modal-message { order:-1; margin:0 0 2px; font-weight:600 }
   .pm-input.pm-wide { resize:none; line-height:1.4; min-height:2.6em; overflow:hidden; overflow-wrap:anywhere }
+
+  /* Serviceliste: Sammel-Haken „ganze Gruppe i.O.“ im Spaltenkopf */
+  .chk-all-wrap { display:flex; justify-content:center; margin-top:4px; cursor:pointer }
+  .chk-all-io { width:20px; height:20px; margin:0; accent-color:var(--orange-dk); cursor:pointer }
+  @media print { .chk-all-wrap { display:none !important } }

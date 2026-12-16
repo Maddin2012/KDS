@@ -116,6 +116,8 @@ geschafft, Stunden, Summe je Gruppe) – Fahrzeug antippen öffnet die Fahrzeuga
 
 **Dateien umbenennen.** In der Fahrzeugakte (Bilder, Dokumente, Liebherr-Arbeitsberichte) und bei den Anhängen eines Auftrags hat jede Datei ein ✎ neben dem ✕: neuen Namen eingeben, die Dateiendung (.pdf, .jpg …) bleibt automatisch erhalten. Umbenennen darf, wer die Datei hochgeladen hat, und SE/KÖ (in den Regeln: nur der Name darf sich ändern).
 
+**Ganze Gruppe i.O.** In der Serviceliste hat jede Hauptgruppe (Kabine, Elektrik, Beleuchtung …) in der Spalte „i.O.“ oben einen Sammel-Haken: antippen setzt alle aktiven Prüfpunkte der Gruppe auf i.O., nochmal antippen nimmt die i.O.-Haken wieder weg. Punkte mit n.i.O. werden nicht überschrieben, deaktivierte Punkte bleiben aus. Halb gefüllter Haken = Gruppe erst teilweise bewertet. Funktioniert auch beim Bearbeiten archivierter Protokolle.
+
 **Arbeiten diktieren.** Im Werkstattauftrag unter *Durchgeführte Arbeiten* hat jede Position ein 🎤 neben „Arbeit / Beschreibung“: antippen, sprechen, zum Beenden erneut antippen – das Gesprochene wird an den vorhandenen Text angehängt. **„🎤 Position diktieren“** legt eine neue Position an (oder nimmt die leere letzte) und startet sofort das Diktat. Braucht einen Browser mit Spracherkennung (Chrome, Edge, Safari) und Internet.
 
 **Teile ohne Lager im Auftrag.** Im Auftrag unter *Material & Ersatzteile* → **„+ Teil ohne Lager“** (oder im Lager-Fenster „Frei eintragen“): Bezeichnung, Teile-Nr., Menge, Einheit, Lieferant/Bemerkung und optional die Position. Es wird nichts im Lager gebucht; das Teil steht mit „ohne Lager“ in der Liste, bei der Position unter „Material / Teile“ und im PDF. ✎ bearbeiten, ✕ entfernen.

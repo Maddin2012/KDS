@@ -345,13 +345,37 @@ function renderFill() {
             <th class="col-toggle no-print" title="Zeile aktivieren/deaktivieren">Aktiv</th>
             <th class="col-desc">Prüfpunkt / Arbeitsschritt</th>
             <th class="col-note">Bemerkung / Zusatz</th>
-            <th class="col-status">i.O.</th><th class="col-status">n.i.O.</th><th class="col-status">behoben</th>
+            <th class="col-status">i.O.${allIoBox()}</th><th class="col-status">n.i.O.</th><th class="col-status">behoben</th>
           </tr></thead>
           <tbody>${rows}</tbody>
         </table>
       </div>`;
   });
   container.innerHTML = html || '<div class="empty-note">Diese Vorlage ist noch leer.</div>';
+  container.querySelectorAll('.box').forEach(syncAllIo);
+}
+/* Sammel-Haken „alle i.O.“ im Kopf jeder Hauptgruppe */
+const allIoBox = () => `<label class="chk-all-wrap no-print" title="Alle Prüfpunkte dieser Gruppe auf i.O. setzen"><input type="checkbox" class="chk-all-io" aria-label="Ganze Gruppe i.O."></label>`;
+function syncAllIo(box) {
+  const all = box && box.querySelector('.chk-all-io'); if (!all) return;
+  const rows = [...box.querySelectorAll('tbody tr')].filter(tr => !tr.classList.contains('is-disabled'));
+  // „fertig“ = jeder aktive Punkt ist bewertet (i.O. oder n.i.O.); halb gefüllt, wenn erst ein Teil bewertet ist
+  const on = (tr, k) => { const c = tr.querySelector(`.chk-status[data-k="${k}"]`); return !!(c && c.checked); };
+  const n = rows.filter(tr => on(tr, 'io') || on(tr, 'nio')).length, io = rows.filter(tr => on(tr, 'io')).length;
+  all.checked = rows.length > 0 && n === rows.length && io > 0; all.indeterminate = n > 0 && !all.checked;
+}
+/* Ganze Gruppe i.O. setzen bzw. wieder leeren – n.i.O.-Punkte bleiben unangetastet (kein Mangel geht verloren) */
+function setGroupIo(all, onRow) {
+  const box = all.closest('.box'), on = all.checked; let skipped = 0;
+  box.querySelectorAll('tbody tr').forEach(tr => {
+    if (tr.classList.contains('is-disabled')) return;
+    const io = tr.querySelector('.chk-status[data-k="io"]'), nio = tr.querySelector('.chk-status[data-k="nio"]'); if (!io) return;
+    if (on) { if (nio && nio.checked) { skipped++; return; } if (io.checked) return; io.checked = true; }
+    else { if (!io.checked) return; io.checked = false; }
+    applyStatusLogic(io); if (onRow) onRow(io);
+  });
+  syncAllIo(box);
+  if (skipped) showToast(`${skipped} Punkt${skipped === 1 ? '' : 'e'} mit n.i.O. bleib${skipped === 1 ? 't' : 'en'} unverändert`);
 }
 
 function applyHeader(h) {
@@ -3703,7 +3727,7 @@ function renderProtocol() {
       <table class="service-table st-proto">
         <thead><tr>
           <th class="col-desc">Prüfpunkt / Arbeitsschritt</th><th class="col-note">Bemerkung / Zusatz</th>
-          <th class="col-status">i.O.</th><th class="col-status">n.i.O.</th><th class="col-status">behoben</th>
+          <th class="col-status">i.O.${editing ? allIoBox() : ''}</th><th class="col-status">n.i.O.</th><th class="col-status">behoben</th>
         </tr></thead>
         <tbody>${g.items.map((i, ii) => editing ? `
           <tr data-g="${gi}" data-i="${ii}"><td class="item-text">${esc(i.text)}</td>
@@ -3714,6 +3738,7 @@ function renderProtocol() {
         </tbody>
       </table>
     </div>`).join('');
+  if (editing) $('proto-groups').querySelectorAll('.box').forEach(syncAllIo);
   if (editing) {
     $('proto-monteure').innerHTML = MONTEURE.map(m => `
       <label class="ms-opt"><input type="checkbox" class="chk-proto-monteur" value="${esc(m.code)}" ${(p.monteure || []).includes(m.code) ? 'checked' : ''}>
@@ -5016,16 +5041,18 @@ document.addEventListener('change', (e) => {
   if (S.view === 'order' && S.orderEdit && t.closest('#view-order')) { onOrderInput(t); return; }
   if (S.view === 'article' && S.artEdit && t.closest('#view-article')) { onArticleInput(t, e.type); return; }
   if (S.view === 'protocol' && S.protoEdit) {
-    if (t.classList.contains('chk-status')) applyStatusLogic(t);
+    if (t.classList.contains('chk-all-io')) { setGroupIo(t); return; }
+    if (t.classList.contains('chk-status')) { applyStatusLogic(t); syncAllIo(t.closest('.box')); }
     if (t.id === 'fDate') markEmptyDate();
     return;
   }
   if (S.view !== 'list' || S.edit) return;
-  if (t.classList.contains('chk-status')) { handleStatus(t); saveDraft(); }
+  if (t.classList.contains('chk-all-io')) { setGroupIo(t, (io) => handleStatus(io)); saveDraft(); return; }
+  if (t.classList.contains('chk-status')) { handleStatus(t); syncAllIo(t.closest('.box')); saveDraft(); }
   else if (t.classList.contains('chk-row-active')) {
     const tr = t.closest('tr');
     if (t.checked) delete draft.off[tr.dataset.iid]; else draft.off[tr.dataset.iid] = true;
-    tr.classList.toggle('is-disabled', !t.checked); saveDraft();
+    tr.classList.toggle('is-disabled', !t.checked); syncAllIo(t.closest('.box')); saveDraft();
   } else if (t.classList.contains('chk-group-active')) {
     const box = t.closest('.box');
     if (t.checked) delete draft.off[box.dataset.gid]; else draft.off[box.dataset.gid] = true;
