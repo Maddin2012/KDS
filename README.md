@@ -122,6 +122,8 @@ geschafft, Stunden, Summe je Gruppe) – Fahrzeug antippen öffnet die Fahrzeuga
 
 **Teile ohne Lager im Auftrag.** Im Auftrag unter *Material & Ersatzteile* → **„+ Teil ohne Lager“** (oder im Lager-Fenster „Frei eintragen“): Bezeichnung, Teile-Nr., Menge, Einheit, Lieferant/Bemerkung und optional die Position. Es wird nichts im Lager gebucht; das Teil steht mit „ohne Lager“ in der Liste, bei der Position unter „Material / Teile“ und im PDF. ✎ bearbeiten, ✕ entfernen.
 
+**Auftrag drucken ohne leere Abschnitte.** Ist kein Material eingetragen, keine Serviceliste hinzugefügt oder kein Anhang vorhanden, fehlt der jeweilige Abschnitt auf dem Ausdruck. „Bemerkungen / Mängel“ wird immer gedruckt.
+
 **Prüftermine aus Excel (nur SE/KÖ).** ⚙ Einstellungen → *Daten* → **„Prüftermine aus Excel eintragen“**: Liste mit den Spalten ID, Kennzeichen, TÜV (= HU), SP, Tacho wählen. Zuordnung über die ID (sonst eindeutig über das Kennzeichen). Vorschau zeigt neue/geänderte Termine (mit altem Wert), nicht gefundene Zeilen und Hinweise; leere Zellen löschen keine Termine. Erst „… Fahrzeuge aktualisieren“ schreibt die Daten.
 
 **Termine bearbeiten.** Im Fuhrpark einen Termin (UVV, HU, SP, Tacho, Service) antippen oder in der Fahrzeugakte **„📅 Termine“**: kleines Fenster nur mit den fünf Terminen, mit „+1 M / +6 M / +1 J / +2 J“ (vom eingetragenen Termin weiter) und „Heute“ für den Service. Nur SE/KÖ – Mitarbeiter sehen die Termine nur (der letzte Service wird beim Abschluss einer Serviceliste weiterhin automatisch eingetragen).

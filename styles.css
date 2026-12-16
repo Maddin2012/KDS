@@ -1506,3 +1506,6 @@
   .chk-all-wrap { display:flex; justify-content:center; margin-top:4px; cursor:pointer }
   .chk-all-io { width:20px; height:20px; margin:0; accent-color:var(--orange-dk); cursor:pointer }
   @media print { .chk-all-wrap { display:none !important } }
+
+/* Auftrag: leere Abschnitte nicht drucken */
+@media print { .box.p-empty { display: none !important; } }

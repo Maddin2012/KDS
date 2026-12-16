@@ -1543,9 +1543,12 @@ const endOrderDrag = (e) => {
 document.addEventListener('pointerup', endOrderDrag);
 document.addEventListener('pointercancel', endOrderDrag);
 
+/* Leere Abschnitte (Material, Serviceliste, Anhänge) erscheinen nicht auf dem Ausdruck */
+const printEmpty = (el, empty) => { const b = el && el.closest('.box'); if (b) b.classList.toggle('p-empty', !!empty); };
 /* ---------- Material aus dem Lager im Auftrag ---------- */
 function renderOrderStock() {
   const o = S.orderEdit, box = $('o-lager'); if (!box) return;
+  printEmpty(box, !o.lager.length);
   if (!o.lager.length) { box.innerHTML = '<p class="proto-meta">Noch kein Material eingetragen. Teile, die keinen Lagerplatz haben (z. B. direkt bestellt), über „+ Teil ohne Lager“ eintragen.</p>'; return; }
   const locked = orderLocked(o);
   box.innerHTML = `<table class="service-table ol-table">
@@ -1739,6 +1742,7 @@ function closeOrderFiles() { if (orderFilesUnsub) { try { orderFilesUnsub(); } c
 const fileKind = (f) => (f.type || '').startsWith('image/') ? 'bild' : (f.type || '').startsWith('video/') ? 'video' : 'dok';
 function renderOrderFiles() {
   const box = $('o-files'), o = S.orderEdit; if (!box || !o) return;
+  printEmpty(box, !(S.orderFiles || []).length);
   const files = S.orderFiles || [], canDel = (f) => !orderLocked(o) && (amAdmin() || f.uid === S.store.uid);
   const fmtTs = (ts) => new Date(ts || 0).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
   const media = files.filter(f => f.kind === 'bild' || f.kind === 'video'), docs = files.filter(f => f.kind !== 'bild' && f.kind !== 'video');
@@ -2446,7 +2450,7 @@ function renderOrderService() {
       </button>${locked ? '' : `<button class="btn-del-row no-print" data-act="order-svc-del" data-idx="${i}" title="Aus dem Auftrag entfernen">✕</button>`}</div>`; }).join('');
   const runs = running.map(c => `<div class="o-svc-item"><button type="button" class="o-svc-row" data-act="order-open-draft" data-cat="${esc(c)}">
       <span class="badge pend">in Arbeit</span><b>Serviceliste ${esc(c)}</b><small>auf diesem Gerät, noch nicht zum Auftrag hinzugefügt – weiter ausfüllen</small></button></div>`).join('');
-  renderOrderSvcPrint();
+  renderOrderSvcPrint(); printEmpty(box, !o.svc.length);
   box.innerHTML = (rows || runs) ? `<div class="o-svc-list">${runs}${rows}</div>`
     : `<p class="proto-meta">Noch keine Serviceliste zu diesem Auftrag.${cat ? '' : ' Für die Fahrzeuggruppe gibt es keine feste Liste – die Kategorie wird beim Hinzufügen gewählt.'}</p>`;
 }
