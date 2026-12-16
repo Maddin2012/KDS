@@ -172,7 +172,7 @@ darunter klappt ein kleines Buchungsfeld auf (nochmal antippen schließt es):
 - Admins haben im Feld zusätzlich **„✎ Stammdaten & Inventur“**: öffnet den Artikel
   mit voller Historie. **Stammdaten, Lieferanten, Bemerkungen** ändern sowie **Inventur**
   (gezählten Bestand festlegen) und Löschen: nur Admins. Neue Kategorien und
-  Lagerorte legen Admins direkt in der Auswahl an („+ Neue …“).
+  Lagerorte legen Admins direkt in der Auswahl an („+ Neue …“) – Kategorien auch oben im Lager über den Filter „Alle Kategorien“ → **„+ Neue Kategorie …“**.
 
 **Status der Aufträge.** 🔴 **Offen** (neu geschrieben) → 🟠 **Abgeschlossen 1/2**
 (der Bearbeiter, z. B. PE, ist fertig; ändern geht noch) → 🟢 **Abgeschlossen 2/2** (nur SE/KÖ; danach

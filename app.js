@@ -442,7 +442,7 @@ function renderStock() {
     sel.value = list.includes(cur) ? cur : ''; };
   // alle bekannten Lagerorte (auch neu angelegte ohne Artikel); Admins können hier einen neuen anlegen
   fill('stock-ort', lagerorte(), 'Alle Lagerorte', amAdmin() ? '<option value="__neu__">+ Neuer Lagerort …</option><option value="__edit__">⚙ Lagerorte verwalten …</option>' : '');
-  fill('stock-kat', [...new Set(S.articles.map(x => x.kat).filter(Boolean))].sort(deSort), 'Alle Kategorien');
+  fill('stock-kat', kategorien(), 'Alle Kategorien', amAdmin() ? '<option value="__neu__">+ Neue Kategorie …</option>' : '');
   if (S.lagerError) {
     $('stock-summary').innerHTML = '';
     $('stock-list').innerHTML = `<div class="empty-note">${S.lagerError === 'rules'
@@ -868,6 +868,8 @@ const dictErr = (why) => why === 'not-allowed' || why === 'service-not-allowed' 
   : why === 'no-speech' ? 'Nichts verstanden – bitte nochmal.' : why === 'network' ? 'Spracherkennung braucht Internet.' : 'Diktieren hat nicht geklappt.';
 
 /* Neuer Artikel: diktieren oder tippen – die Felder werden aus dem Satz erkannt */
+const katOptions = (extra) => [...new Set([...kategorien(), ...(extra ? [extra] : [])])].sort(deSort).map(k => `<option value="${esc(k)}">${esc(k)}</option>`).join('')
+  + (amAdmin() ? '<option value="__neu__">+ Neue Kategorie …</option>' : '');
 async function newArticle(barcode = '') {
   if (!amAdmin()) return;
   const ov = $('setup');
@@ -883,8 +885,8 @@ async function newArticle(barcode = '') {
     <div class="dk-grid">${F.map(([k, l]) => `<div class="field${k === 'name' ? ' dk-wide' : ''}"><label for="dk-${k}">${l}</label>${k === 'einheit'
       ? `<select id="dk-${k}" data-k="${k}">${EINHEITEN.map(u => `<option>${u}</option>`).join('')}</select>`
       : k === 'lagerort' ? `<select id="dk-${k}" data-k="${k}">${lagerorte().map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join('')}</select>`
-      : `<input id="dk-${k}" data-k="${k}" autocomplete="off" ${k === 'kat' ? 'list="dk-kats"' : ''} ${['minBestand', 'preis', 'barcode'].includes(k) ? 'inputmode="decimal"' : ''}>`}</div>`).join('')}</div>
-    <datalist id="dk-kats">${kategorien().map(k => `<option value="${esc(k)}">`).join('')}</datalist>
+      : k === 'kat' ? `<select id="dk-${k}" data-k="${k}">${katOptions()}</select>`
+      : `<input id="dk-${k}" data-k="${k}" autocomplete="off" ${['minBestand', 'preis', 'barcode'].includes(k) ? 'inputmode="decimal"' : ''}>`}</div>`).join('')}</div>
     <div class="setup-err" id="dk-err"></div>
     <button class="btn-big" type="button" data-d="save">Artikel anlegen</button>
     <div class="setup-back"><button class="link-btn" data-n="close" type="button">Abbrechen</button></div></div>`;
@@ -896,13 +898,22 @@ async function newArticle(barcode = '') {
     const p = parseArticleSpeech($('dk-text').value, { orte: lagerorte(), kats: kategorien() });
     $('dk-status').textContent = p.lagerortRaw && !touched.has('lagerort') ? `Lagerort „${p.lagerortRaw}“ gibt es nicht – bitte unten auswählen.` : '';
     F.forEach(([k]) => { if (touched.has(k) || p[k] === undefined || p[k] === '') return;
-      const el = $('dk-' + k); if (k === 'einheit' && !EINHEITEN.includes(p[k])) return; if (k === 'lagerort' && !lagerorte().includes(p[k])) return; el.value = typeof p[k] === 'number' ? String(p[k]).replace('.', ',') : p[k]; el.classList.add('dk-filled'); });
+      const el = $('dk-' + k); if (k === 'einheit' && !EINHEITEN.includes(p[k])) return;
+      if (k === 'kat' && ![...el.options].some(o => o.value === p[k])) el.innerHTML = katOptions(p[k]);   // gesprochene neue Kategorie anbieten
+      if (k === 'lagerort' && !lagerorte().includes(p[k])) return; el.value = typeof p[k] === 'number' ? String(p[k]).replace('.', ',') : p[k]; el.classList.add('dk-filled'); });
   };
   let stop = null;
   const setMic = (on) => { const b = $('dk-mic'); if (!b) return; b.classList.toggle('on', on); $('dk-mic-l').textContent = on ? 'Zuhören … (antippen zum Beenden)' : 'Sprechen'; };
   const close = () => { if (stop) stop(); ov.classList.add('hidden'); ov.onclick = null; ov.oninput = null; ov.onchange = null; };
   ov.oninput = (e) => { if (e.target.id === 'dk-text') apply(); else if (e.target.dataset.k) { touched.add(e.target.dataset.k); e.target.classList.remove('dk-filled'); } };
-  ov.onchange = (e) => { if (e.target.dataset.k) touched.add(e.target.dataset.k); };
+  ov.onchange = async (e) => {
+    if (e.target.dataset.k) touched.add(e.target.dataset.k);
+    if (e.target.id === 'dk-kat' && e.target.value === '__neu__') {
+      const sel = e.target; sel.value = 'Verbrauchsmaterial';
+      const v = await addKategorie();
+      sel.innerHTML = katOptions(v || ''); sel.value = v || (kategorien().includes('Verbrauchsmaterial') ? 'Verbrauchsmaterial' : sel.options[0].value);
+    }
+  };
   ov.onclick = async (e) => {
     if (e.target.closest('[data-n="close"]')) { close(); return; }
     if (e.target.closest('[data-d="mic"]')) {
@@ -5001,7 +5012,26 @@ $('fleet-list').addEventListener('change', (e) => {
 
 $('orders-search').addEventListener('input', renderOrders);
 $('stock-scan').addEventListener('click', scanInStock);
-['stock-search', 'stock-kat'].forEach(id => $(id).addEventListener(id === 'stock-search' ? 'input' : 'change', renderStock));
+$('stock-search').addEventListener('input', renderStock);
+/* Kategorie-Filter: „+ Neue Kategorie …“ legt eine Kategorie an (nur SE/KÖ) */
+async function addKategorie() {
+  if (!amAdmin()) return '';
+  const v = ((await promptModal('Name der neuen Kategorie:', 'Hinzufügen')) || '').trim();
+  if (!v) return '';
+  const hit = kategorien().find(k => k.toLowerCase() === v.toLowerCase());
+  if (hit) { showToast(`Kategorie „${hit}“ gibt es schon`); return hit; }
+  const list = [...new Set([...(S.lagerCfg.kategorien || []), v])];
+  S.lagerCfg = { ...S.lagerCfg, kategorien: list };
+  try { await S.store.saveLagerCfg({ kategorien: list }); showToast(`Kategorie „${v}“ angelegt`); }
+  catch (err) { showToast('Kategorie konnte nicht gespeichert werden'); }
+  return v;
+}
+$('stock-kat').addEventListener('change', async (e) => {
+  if (e.target.value !== '__neu__') { renderStock(); return; }
+  e.target.value = ''; renderStock();
+  const v = await addKategorie();
+  renderStock(); if (v) { $('stock-kat').value = v; renderStock(); }
+});
 $('stock-ort').addEventListener('change', async (e) => {
   if (e.target.value === '__edit__') { e.target.value = ''; renderStock(); if (amAdmin()) manageLagerorte(); return; }
   if (e.target.value !== '__neu__') { renderStock(); return; }
