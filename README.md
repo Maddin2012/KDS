@@ -391,6 +391,11 @@ Jeder Push auf `main` veröffentlicht automatisch neu.
 **Wichtig:** „Neue Werkstatt anlegen“ nur ein einziges Mal. Jede weitere
 Werkstatt wäre ein getrennter Bereich mit eigenem Archiv.
 
+**App an Mitarbeiter weitergeben:** ⚙ Einstellungen → **„📲 App an Mitarbeiter
+senden“**. Dort gibt es den Einladungslink (mit Werkstatt-Code) zum Teilen per
+WhatsApp, E-Mail, SMS oder über „Teilen …“ des Handys, „Link kopieren“ und einen
+QR-Code zum Abfotografieren. Dazu kurz, wie man die App auf den Startbildschirm legt.
+
 **Gerät in der falschen Werkstatt?** (Werkstatt-Code unter „Nutzer“ ist ein
 anderer als auf den übrigen Geräten) → **⚙ Einstellungen → „Andere Werkstatt
 beitreten“** → richtigen Code eingeben → Kürzel wählen (Admins mit der PIN dieser

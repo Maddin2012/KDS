@@ -1513,3 +1513,10 @@
 @media print { .box.p-empty { display: none !important; } }
 .p-only { display:none }
 @media print { .p-only { display:inline } .o-rows th.col-status { width:64px } .o-h { text-align:center !important; background:transparent !important; box-shadow:none !important } }
+/* Einstellungen: App weitergeben */
+.sh-qr { width:180px; height:180px; margin:8px auto 10px; padding:10px; background:#fff; border:1px solid var(--line); border-radius:10px }
+.sh-qr svg { width:100%; height:100%; display:block }
+.sh-link { font-family:'IBM Plex Mono',monospace; font-size:12px; word-break:break-all; background:var(--bg, #f4f5f6); border:1px solid var(--line); border-radius:8px; padding:8px 10px; margin-bottom:10px; color:var(--text) }
+.sh-btns { display:grid; grid-template-columns:1fr 1fr; gap:8px }
+.sh-btns .btn-big { grid-column:1 / -1; margin:0 }
+.sh-btns a.btn-sec { color:var(--text); text-align:center; text-decoration:none; display:flex; align-items:center; justify-content:center }

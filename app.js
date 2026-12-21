@@ -3966,6 +3966,25 @@ function openSettings() {
       <p>Neue PIN für ${esc(monteurLabel(ctx.code))}. Danach wird ein Wiederherstellungs-Code für ${esc(ctx.code)} angezeigt – bitte an ${esc(ctx.code)} weitergeben.</p>
       <form id="set-form" novalidate>${pinField('new-pin1', 'Neue PIN', 'new-password')}${pinField('new-pin2', 'Neue PIN wiederholen', 'new-password')}
       <button class="btn-big" type="submit">PIN speichern</button><div class="setup-err" id="set-err"></div></form>${back}`;
+    if (screen === 'share') {
+      const sh = appShareInfo(), enc = encodeURIComponent;
+      return `<h3>📲 App weitergeben</h3>
+        <p>Link an den Kollegen schicken oder den QR-Code mit dessen Handy abfotografieren lassen. Danach wählt er sein Kürzel${sh.ws ? ' und tippt auf „Beitreten“' : ''}.</p>
+        <div class="sh-qr" id="sh-qr" aria-label="QR-Code zur App"></div>
+        <div class="sh-link"><span>${esc(sh.url)}</span></div>
+        <div class="sh-btns">
+          ${navigator.share ? '<button class="btn-big" type="button" data-s="share-native">📤 Teilen …</button>' : ''}
+          <a class="btn-sec" href="https://wa.me/?text=${enc(sh.text)}" target="_blank" rel="noopener">💬 WhatsApp</a>
+          <a class="btn-sec" href="mailto:?subject=${enc('KDS Betriebsportal – Krandienst Schulz')}&body=${enc(sh.text)}">✉ E-Mail</a>
+          <a class="btn-sec" href="sms:?&body=${enc(sh.text)}">💬 SMS</a>
+          <button class="btn-sec" type="button" data-s="share-copy">⧉ Link kopieren</button>
+        </div>
+        <p style="font-size:13px;margin-top:12px"><b>Als App aufs Handy:</b> Link öffnen, dann
+          <b>Android/Chrome:</b> Menü ⋮ → „App installieren“ bzw. „Zum Startbildschirm hinzufügen“ ·
+          <b>iPhone/Safari:</b> Teilen-Symbol → „Zum Home-Bildschirm“.</p>
+        ${sh.ws ? '<p style="font-size:12px;color:var(--muted)">Der Link enthält den Werkstatt-Code – nur an eigene Mitarbeiter weitergeben. Gesperrte Kürzel kommen trotzdem nicht hinein.</p>' : ''}
+        ${back}`;
+    }
     if (screen === 'switch') {
       const ws = S.store.workshop;
       return `<h3>Andere Werkstatt beitreten</h3>
@@ -4121,6 +4140,12 @@ function openSettings() {
         <p style="margin:6px 0 0;font-size:12px">Vergrößert Schrift und Bedienelemente auf diesem Gerät. Der Ausdruck bleibt unverändert.</p>
       </div>
       <div class="set-section">
+        <h4>App weitergeben</h4>
+        <div class="set-list">
+          <button class="set-btn" type="button" data-s="share">📲 App an Mitarbeiter senden <small>WhatsApp, E-Mail, SMS, QR-Code</small></button>
+        </div>
+      </div>
+      <div class="set-section">
         <h4>PIN (Admins ${esc(ADMINS.join(', '))})</h4>
         <div class="set-list">
           ${admin ? `
@@ -4165,6 +4190,7 @@ function openSettings() {
     ov.innerHTML = `<div class="setup-card">${cardHead}${html()}</div>`;
     ov.classList.remove('hidden');
     const f = ov.querySelector('input'); if (f && screen !== 'main') f.focus();
+    if (screen === 'share') loadQR().then(() => { const q = $('sh-qr'); if (q) q.innerHTML = qrSvg(appShareInfo().url); }).catch(() => { const q = $('sh-qr'); if (q) q.remove(); });
   };
   const close = () => { ov.classList.add('hidden'); ov.onclick = null; ov.onsubmit = null; ov.onchange = null; };
   draw();
@@ -4225,6 +4251,10 @@ function openSettings() {
     if (!b) return;
     const go = b.dataset.s;
     if (go === 'close') { close(); return; }
+    if (go === 'share-native') { const sh = appShareInfo();
+      try { await navigator.share({ title: 'KDS Betriebsportal', text: sh.msg, url: sh.url }); } catch (err) { if (!err || err.name !== 'AbortError') showToast('Teilen nicht möglich – Link kopieren'); } return; }
+    if (go === 'share-copy') { const sh = appShareInfo();
+      try { await navigator.clipboard.writeText(sh.url); showToast('Link kopiert'); } catch (err) { showToast(sh.url); } return; }
     if (go === 'stats') { if (!amAdmin()) return; close(); S.view = 'stats'; render(); window.scrollTo(0, 0); return; }
     if (go === 'lstats') { if (!amAdmin()) return; close(); S.lstats = null; S.view = 'lstats'; render(); window.scrollTo(0, 0); return; }
     if (go === 'newrec') {
@@ -4552,6 +4582,14 @@ function runSetup(message) {
   });
 }
 
+/* Link + Text zum Weitergeben der App (mit Werkstatt-Code, wenn gemeinsame Ablage) */
+function appShareInfo() {
+  const ws = S.store && S.store.mode === 'cloud' && S.store.workshop;
+  const url = location.origin + location.pathname + (ws && ws.id ? '?code=' + ws.id : '');
+  const msg = 'KDS Betriebsportal – Krandienst Schulz (Servicelisten, Werkstattaufträge, Fuhrpark, Lager). Link öffnen, eigenes Kürzel wählen'
+    + (ws && ws.id ? ' und „Beitreten“ tippen' : '') + '. Tipp: über das Browser-Menü „Zum Startbildschirm hinzufügen“ – dann läuft es wie eine App.';
+  return { url, msg, text: msg + '\n' + url, ws: !!(ws && ws.id) };
+}
 async function invite() {
   const ws = S.store.workshop;
   if (!ws) return;
