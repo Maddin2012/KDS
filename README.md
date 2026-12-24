@@ -402,6 +402,8 @@ beitreten“** → richtigen Code eingeben → Kürzel wählen (Admins mit der P
 Werkstatt) → **Beitreten**. Die bisherige Werkstatt wird auf dem Gerät verlassen,
 ihre Daten bleiben erhalten.
 
+**Start der App:** Beim Öffnen erscheint kurz ein Ladebildschirm (Krandienst Schulz). Die App wird erst gezeigt, wenn Daten, Kürzel und Admin-Status feststehen – die Seitenleiste springt also nicht mehr um. Gibt es eine neue Version, lädt die App beim Start einmal selbst neu.
+
 ### 9. Auf dem Handy installieren
 
 **Android/Chrome:** Adresse öffnen → Menü (⋮) → **Zum Startbildschirm hinzufügen**.

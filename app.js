@@ -5327,6 +5327,9 @@ document.addEventListener('keydown', (e) => {
 /* =====================================================================
    Start
    ===================================================================== */
+/* Startbildschirm: App erst zeigen, wenn Daten, Kürzel und Admin-Status feststehen (kein Umspringen der Seitenleiste) */
+const bootDone = () => document.body.classList.remove('booting');
+setTimeout(bootDone, 8000);                // Sicherheitsnetz: nie dauerhaft verdeckt
 async function start() {
   // Ausgangspunkt im Verlauf sofort eintragen – vor allen Fenstern (Kürzel-Auswahl, Einrichtung)
   { const st = history.state || {};
@@ -5362,6 +5365,7 @@ async function start() {
       if (!ready) { const msg = lsGet('kds_blocked_msg'); if (msg) lsSet('kds_blocked_msg', ''); await runSetup(msg || undefined); }
     } catch (e) {
       console.error(e);
+      bootDone();
       document.body.insertAdjacentHTML('afterbegin', `<div style="background:#b42318;color:#fff;padding:10px 16px;font-size:14px">Verbindung zur Datenbank fehlgeschlagen: ${esc(e.message || e)} – Seite neu laden.</div>`);
       return;
     }
@@ -5477,13 +5481,14 @@ async function start() {
   if (isAdmin(S.me) && !amAdmin()) {
     const was = S.me;
     S.me = ''; lsSet('kds_me', '');
-    render();
+    render(); bootDone();
     await pickMe(false, `${was} ist jetzt mit PIN geschützt. Tippe auf ${was}, um dich anzumelden.`);
   }
   if (!S.me) await pickMe(false);
   if (S.store.mode === 'cloud' && S.me && !isAdmin(S.me)) S.store.setMe(S.me).catch(() => {});
   render();
   applyTextFixes();
+  requestAnimationFrame(bootDone);
 }
 
 start();
