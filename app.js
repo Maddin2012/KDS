@@ -5328,7 +5328,8 @@ document.addEventListener('keydown', (e) => {
    Start
    ===================================================================== */
 /* Startbildschirm: App erst zeigen, wenn Daten, Kürzel und Admin-Status feststehen (kein Umspringen der Seitenleiste) */
-const bootDone = () => document.body.classList.remove('booting');
+const BOOT_MIN_MS = 2000;                  // Schriftzug mindestens 2 Sekunden stehen lassen
+const bootDone = () => setTimeout(() => document.body.classList.remove('booting'), Math.max(0, BOOT_MIN_MS - performance.now()));
 setTimeout(bootDone, 8000);                // Sicherheitsnetz: nie dauerhaft verdeckt
 async function start() {
   // Ausgangspunkt im Verlauf sofort eintragen – vor allen Fenstern (Kürzel-Auswahl, Einrichtung)
