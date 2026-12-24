@@ -1524,5 +1524,5 @@
 #boot-splash { display:none }
 body.booting .app { visibility:hidden }
 body.booting #boot-splash { display:flex; position:fixed; inset:0; z-index:5; flex-direction:column; align-items:center; justify-content:center; gap:22px; background:var(--bg, #f4f5f6) }
-#boot-splash .wm .txt { font-size:26px } #boot-splash .wm .bar { height:30px }
+#boot-splash .wm .txt { font-size:30px } #boot-splash .wm .bar { width:6px; height:34px }
 @media print { #boot-splash { display:none !important } body.booting .app { visibility:visible } }
