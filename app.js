@@ -169,6 +169,7 @@ const activeGroups = () => (S.view === 'stock' || S.view === 'article' || S.view
   : (S.view === 'list' || S.view === 'archive' || S.view === 'protocol' || S.view === 'live' || S.view === 'liveview') ? ['orders', 'service']
   : (S.view === 'orders' || S.view === 'order') ? ['orders']
   : [];
+const TOP_GROUPS = ['orders', 'lager'];   // Hauptmenüs der Seitenleiste – immer nur eines offen
 const viewGroup = () => activeGroups().slice(-1)[0] || '';
 function navClosed() { return lsJson('kds_nav_closed', {}) || {}; }
 /* Startseite: alle Gruppen zu, nur die Hauptkategorien (Werkstatt, Lager) sichtbar */
@@ -185,6 +186,8 @@ function renderNavGroups() {
     lastNavPage = page;
     const c = navClosed(); let changed = false;
     active.forEach(k => { if (c[k]) { delete c[k]; changed = true; } });
+    // andere Hauptgruppen zuklappen, damit immer nur ein Hauptmenü offen ist
+    TOP_GROUPS.forEach(k => { if (!active.includes(k) && !c[k]) { c[k] = true; changed = true; } });
     if (changed) lsSet('kds_nav_closed', JSON.stringify(c));
   }
   const closed = navClosed();
@@ -4929,7 +4932,10 @@ document.addEventListener('click', (e) => {
   if (gt) {
     const k = gt.dataset.groupToggle, closed = navClosed();
     const nowClosed = !gt.closest('.nav-group').classList.contains('closed');
-    closed[k] = nowClosed; lsSet('kds_nav_closed', JSON.stringify(closed)); renderNavGroups();
+    closed[k] = nowClosed;
+    // Hauptgruppe geöffnet → die anderen Hauptgruppen schließen (Untergruppen wie Serviceliste bleiben, wie sie sind)
+    if (!nowClosed && TOP_GROUPS.includes(k)) TOP_GROUPS.forEach(o => { if (o !== k) closed[o] = true; });
+    lsSet('kds_nav_closed', JSON.stringify(closed)); renderNavGroups();
     return;
   }
   const nav = e.target.closest('.nav-item');
