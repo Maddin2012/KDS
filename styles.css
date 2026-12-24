@@ -1086,7 +1086,7 @@
   .scan-btn { border:1px solid var(--line); background:var(--surface); color:var(--text); border-radius:6px; padding:0 14px; font-size:20px; line-height:1; min-height:42px; cursor:pointer }
   .scan-btn:hover { border-color:var(--orange) } .scan-btn.sm { font-size:16px; padding:0 10px; min-height:38px }
   .bc-wrap { display:flex; gap:6px; align-items:stretch } .bc-wrap input { flex:1; min-width:0 }
-  .scan-ov { position:fixed; inset:0; z-index:400; background:rgba(10,11,12,.86); display:flex; align-items:center; justify-content:center;
+  .scan-ov { position:fixed; inset:0; z-index:9500; background:rgba(10,11,12,.86); display:flex; align-items:center; justify-content:center;
     padding:max(12px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)) }
   .scan-ov.hidden { display:none }
   .scan-card { width:min(560px, 100%); background:var(--surface); color:var(--text); border-radius:12px; overflow:hidden; display:flex; flex-direction:column }
